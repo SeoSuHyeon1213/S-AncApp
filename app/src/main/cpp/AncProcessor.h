@@ -1,0 +1,129 @@
+#pragma once
+
+#include <array>
+#include <atomic>
+#include <cstdint>
+
+#include "AdaptiveFilter.h"
+
+namespace anc {
+
+/** Kotlin AncMode.id 와 일치 */
+enum class Mode : int {
+    Off = 0,
+    Monitor = 1,           // 패스스루
+    Invert = 2,            // 위상 반전 + 지연 + LPF (고정 개방 루프)
+    Tone = 3,              // 테스트 톤 + lock-in 측정
+    LatencyProbe = 4,      // 왕복 지연 측정
+    SecPathId = 5,         // 2차 경로 식별
+    FxLmsFeedforward = 6,  // 참조(ch0) + 오차(ch1)
+    FxLmsFeedback = 7,     // 오차 마이크 하나 (내부 모델 제어)
+};
+
+/** Kotlin ParamId 와 일치 */
+enum Param : int {
+    kGain = 0,
+    kDelaySamples,
+    kLpfHz,
+    kToneHz,
+    kTonePhaseDeg,
+    kMu,
+    kLeakage,
+    kProbeLevel,
+    kIdMu,
+    kParamCount
+};
+
+struct ProcessorMetrics {
+    float inRmsDb, outRmsDb;
+    float probeLastMs, probeMedianMs, probeCount;
+    float toneAmpDb, tonePhaseDeg;
+    float weightNorm, idResidualDb, divergences;
+    float needsErrorMic, decimatedRate, errRmsDb;
+};
+
+class AncProcessor {
+public:
+    /** 출력 하드 리미트 (풀스케일 대비). 청력 보호용 상한. */
+    static constexpr float kOutputCeiling = 0.5f;
+
+    AncProcessor();
+
+    /** 스트림 시작 전에 호출 (메모리 할당, 실시간 스레드에서 호출 금지). */
+    void prepare(int sampleRate, int inputChannels);
+
+    void setMode(int mode) { mode_.store(mode, std::memory_order_relaxed); }
+    int mode() const { return mode_.load(std::memory_order_relaxed); }
+    void setParam(int id, float value);
+    float param(int id) const;
+    void requestReset() { resetRequested_.store(true); }
+
+    /** 실시간 안전: 할당/락 없음. in 은 inCh 인터리브, out 은 outCh 인터리브. */
+    void process(const float* in, int inCh, float* out, int outCh, int frames);
+
+    ProcessorMetrics metrics() const;
+
+private:
+    void enterMode(int mode);
+    void updateFilters(float lpfHz);
+    float probeStep(float x, float level);
+    float adaptiveStep(int mode, float ref, float err, bool haveSeparateErr);
+    float adaptiveDecimated(int mode, float ref, float err, bool haveSeparateErr);
+
+    // 파라미터 (UI 스레드 → 오디오 스레드)
+    std::array<std::atomic<float>, kParamCount> params_{};
+    std::atomic<int> mode_{static_cast<int>(Mode::Off)};
+    std::atomic<bool> resetRequested_{false};
+
+    // 오디오 스레드 상태
+    float sampleRate_ = 48000.f;
+    int inputChannels_ = 1;
+    int activeMode_ = -1;
+    int64_t frame_ = 0;
+    float gain_ = 0.f;
+    float gainSmooth_ = 0.001f;
+    float levelSmooth_ = 0.001f;
+    float inPow_ = 0.f, outPow_ = 0.f, errPow_ = 0.f;
+    float lastLpfHz_ = -1.f;
+
+    // Invert
+    History delay_;
+    Biquad invertLpf0_, invertLpf1_;
+
+    // Tone / lock-in
+    double tonePhase_ = 0.0;
+    float lockI_ = 0.f, lockQ_ = 0.f;
+    float lockSmooth_ = 0.0001f;
+
+    // Latency probe
+    enum class ProbeState { Baseline, Emit, Listen, Cooldown };
+    ProbeState probeState_ = ProbeState::Baseline;
+    int probeCounter_ = 0;
+    double probeNoiseAcc_ = 0.0;
+    float probeThreshold_ = 0.f;
+    int64_t probeEmitFrame_ = 0;
+    bool probeArmed_ = false;
+    int probeBurstLen_ = 96;
+    std::array<float, 5> probeResults_{};
+    int probeResultCount_ = 0;
+    int probeResultPos_ = 0;
+
+    // 적응 처리 (데시메이션된 속도에서 동작)
+    FxLms fx_;
+    int decim_ = 4;
+    int decimCounter_ = 0;
+    float heldOut_ = 0.f;
+    Biquad aaRef0_, aaRef1_, aaErr0_, aaErr1_, up0_, up1_;
+    int divergenceCount_ = 0;
+    int healthCounter_ = 0;
+    float decErrPow_ = 0.f;
+
+    // 메트릭 (오디오 스레드 → UI)
+    std::atomic<float> mInRmsDb_{-120.f}, mOutRmsDb_{-120.f}, mErrRmsDb_{-120.f};
+    std::atomic<float> mProbeLast_{-1.f}, mProbeMedian_{-1.f}, mProbeCount_{0.f};
+    std::atomic<float> mToneAmpDb_{-120.f}, mTonePhase_{0.f};
+    std::atomic<float> mWeightNorm_{0.f}, mIdResidualDb_{0.f}, mDivergences_{0.f};
+    std::atomic<float> mNeedsErrorMic_{0.f};
+};
+
+}  // namespace anc
