@@ -32,9 +32,13 @@ class MainActivity : ComponentActivity() {
                     if (granted) viewModel.start()
                     else viewModel.showMessage("마이크 권한이 없으면 실험을 시작할 수 없습니다.")
                 }
+                val exportLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.CreateDocument("text/csv")
+                ) { uri -> viewModel.exportRecording(uri) }
                 AncScreen(
                     state = state,
                     viewModel = viewModel,
+                    onExportRequested = { viewModel.prepareExport()?.let { exportLauncher.launch(it) } },
                     onStartRequested = {
                         val granted = ContextCompat.checkSelfPermission(
                             this, Manifest.permission.RECORD_AUDIO

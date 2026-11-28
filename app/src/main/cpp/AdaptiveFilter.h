@@ -67,7 +67,7 @@ private:
  */
 class FxLms {
 public:
-    void configure(int controlTaps, int secondaryTaps);
+    void configure(int controlTaps, int secondaryTaps, float sampleRate = 12000.f);
     void resetControl();
     void resetSecondaryPath();
 
@@ -91,6 +91,10 @@ public:
     /** 식별 잔차 / 오차 전력 비 (작을수록 모델이 정확). */
     float idResidualRatio() const { return idResidualPow_ / (idErrorPow_ + 1e-12f); }
     bool hasSecondaryPath() const { return hasSecPath_; }
+    float identificationSeconds() const { return static_cast<float>(idFrames_) / idSampleRate_; }
+    int identificationState() const {
+        return hasSecPath_ ? 2 : idFrames_ == 0 ? 0 : identificationSeconds() >= 10.f ? 3 : 1;
+    }
     int controlTaps() const { return static_cast<int>(w_.size()); }
     int secondaryTaps() const { return static_cast<int>(s_.size()); }
     const std::vector<float>& secondaryPath() const { return s_; }
@@ -112,6 +116,8 @@ private:
     float idResidualPow_ = 0.f;
     float idErrorPow_ = 0.f;
     bool hasSecPath_ = false;
+    float idSampleRate_ = 12000.f;
+    int64_t idFrames_ = 0, idGoodFrames_ = 0;
 };
 
 }  // namespace anc

@@ -13,8 +13,8 @@ android {
         // AAudio MMAP(저지연 Exclusive) 경로는 API 27부터 사용 가능
         minSdk = 27
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 5
+        versionName = "0.2.3"
 
         externalNativeBuild {
             cmake {

@@ -54,7 +54,12 @@ void AncProcessor::prepare(int sampleRate, int inputChannels) {
 
     gainSmooth_ = onePoleCoeff(0.02f, sampleRate_);
     levelSmooth_ = onePoleCoeff(0.1f, sampleRate_);
-    lockSmooth_ = onePoleCoeff(0.3f, sampleRate_);
+    toneMeasurement_.prepare(sampleRate_);
+    measuredHz_ = measuredOffset_ = measuredGain_ = -1.f;
+    measurementGap_ = false;
+    mToneAmpDb_ = -120.f;
+    mTonePhase_ = 0.f; mPhaseStatus_ = 0.f; mPhaseSpeed_ = 0.f; mToneFraction_ = 0.f;
+    tonePhase_ = 0.0;
     probeBurstLen_ = std::max(16, static_cast<int>(0.002f * sampleRate_));
 
     delay_.resize(kMaxDelaySamples);
@@ -66,7 +71,13 @@ void AncProcessor::prepare(int sampleRate, int inputChannels) {
         b->setLowpass(sampleRate_, band);
         b->reset();
     }
-    fx_.configure(kControlTaps, kSecondaryTaps);
+    fx_.configure(kControlTaps, kSecondaryTaps, decRate);
+    adaptiveGain_ = std::clamp(param(kGain), 0.f, 0.5f);
+    inputWasComplete_ = true;
+    reidentificationNeeded_ = false;
+    recoveryFrames_ = static_cast<int>(sampleRate_ * 0.25f);
+    mSecondaryState_ = 0.f; mIdentificationSeconds_ = 0.f; mRecoveryMs_ = 250.f;
+    mWeightNorm_ = 0.f; mIdResidualDb_ = 0.f;
 
     lastLpfHz_ = -1.f;
     activeMode_ = -1;
@@ -74,6 +85,8 @@ void AncProcessor::prepare(int sampleRate, int inputChannels) {
     gain_ = 0.f;
     inPow_ = outPow_ = errPow_ = decErrPow_ = 0.f;
     divergenceCount_ = 0;
+    controlGuard_.reidentify(); controlFrames_ = 0;
+    for (auto& value : controlMetrics_) value.store(0.f);
     probeResultCount_ = 0;
     probeResultPos_ = 0;
     mProbeLast_.store(-1.f);
@@ -93,7 +106,7 @@ void AncProcessor::enterMode(int mode) {
     delay_.clear();
     invertLpf0_.reset();
     invertLpf1_.reset();
-    lockI_ = lockQ_ = 0.f;
+    toneMeasurement_.reset();
 
     probeState_ = ProbeState::Baseline;
     probeCounter_ = 0;
@@ -106,11 +119,15 @@ void AncProcessor::enterMode(int mode) {
     decErrPow_ = 0.f;
     for (Biquad* b : {&aaRef0_, &aaRef1_, &aaErr0_, &aaErr1_, &up0_, &up1_}) b->reset();
 
+    recoveryFrames_ = static_cast<int>(sampleRate_ * 0.25f);
+    controlFrames_ = 0;
     switch (static_cast<Mode>(mode)) {
         case Mode::SecPathId:
+            controlGuard_.reidentify();
             // 진입하거나 리셋을 요청하면 처음부터 다시 식별
             fx_.resetSecondaryPath();
             fx_.resetControl();
+            reidentificationNeeded_ = false;
             break;
         case Mode::FxLmsFeedforward:
         case Mode::FxLmsFeedback:
@@ -121,6 +138,19 @@ void AncProcessor::enterMode(int mode) {
             break;
     }
     mNeedsErrorMic_.store(0.f);
+}
+
+void AncProcessor::invalidateAdaptivePath() {
+    const bool hadIdentification = fx_.hasSecondaryPath() || fx_.identificationSeconds() > 0.f;
+    fx_.resetControl();
+    fx_.resetSecondaryPath();
+    decimCounter_ = 0;
+    heldOut_ = decErrPow_ = 0.f;
+    for (Biquad* b : {&aaRef0_, &aaRef1_, &aaErr0_, &aaErr1_, &up0_, &up1_}) b->reset();
+    recoveryFrames_ = static_cast<int>(sampleRate_ * 0.25f);
+    reidentificationNeeded_ = reidentificationNeeded_ || hadIdentification;
+    mWeightNorm_ = 0.f;
+    mIdResidualDb_ = 0.f;
 }
 
 float AncProcessor::probeStep(float x, float level) {
@@ -191,6 +221,24 @@ float AncProcessor::probeStep(float x, float level) {
     return y;
 }
 
+void AncProcessor::controlFailure(int reason, float y, float norm) {
+    ++divergenceCount_;
+    mDivergences_ = static_cast<float>(divergenceCount_);
+    controlMetrics_[reason + 7].store(controlMetrics_[reason + 7].load() + 1.f);
+    controlMetrics_[1] = static_cast<float>(reason);
+    controlMetrics_[2] = static_cast<float>(frame_ / sampleRate_);
+    controlMetrics_[3] = std::clamp(param(kMu), 0.f, 0.5f);
+    controlMetrics_[4] = gain_;
+    controlMetrics_[5] = toDb(errPow_);
+    // Preserve NaN/Inf for diagnosis; Kotlin formats them as abnormal values.
+    controlMetrics_[6] = y; controlMetrics_[7] = norm;
+    controlMetrics_[12] = controlMetrics_[11].load();
+    const bool stopped = controlGuard_.failure(reason, frame_ / sampleRate_);
+    fx_.resetControl();
+    heldOut_ = 0.f; up0_.reset(); up1_.reset();
+    if (stopped) invalidateAdaptivePath();
+}
+
 float AncProcessor::adaptiveDecimated(int mode, float ref, float err, bool haveSeparateErr) {
     decErrPow_ += 0.002f * (err * err - decErrPow_);
     const float mu = std::clamp(param(kMu), 0.f, 0.5f);
@@ -231,41 +279,38 @@ float AncProcessor::adaptiveDecimated(int mode, float ref, float err, bool haveS
             return 0.f;
     }
 
-    if (!std::isfinite(y) || std::fabs(y) > kDivergeLimit) {
-        fx_.resetControl();
-        ++divergenceCount_;
-        mDivergences_.store(static_cast<float>(divergenceCount_));
-        y = 0.f;
+    const bool healthCheck = ++healthCounter_ >= kHealthPeriod;
+    const bool badOutput = !std::isfinite(y) || std::fabs(y) > kDivergeLimit;
+    const float norm = healthCheck || badOutput ? fx_.weightNorm() : 0.f;
+    const int reason = !std::isfinite(y) || !std::isfinite(norm) ? 1 :
+        std::fabs(y) > kDivergeLimit ? 2 : healthCheck && norm > kWeightNormLimit ? 3 : 0;
+    if (healthCheck) healthCounter_ = 0;
+    if (reason) {
+        controlFailure(reason, y, norm);
+        return 0.f;
     }
     fx_.commitOutput(y);
 
-    if (++healthCounter_ >= kHealthPeriod) {
-        healthCounter_ = 0;
-        const float norm = fx_.weightNorm();
-        mWeightNorm_.store(norm);
-        if (!std::isfinite(norm) || norm > kWeightNormLimit) {
-            fx_.resetControl();
-            ++divergenceCount_;
-            mDivergences_.store(static_cast<float>(divergenceCount_));
-        }
-    }
     return y;
 }
 
 float AncProcessor::adaptiveStep(int mode, float ref, float err, bool haveSeparateErr) {
+    if (controlGuard_.latched) return 0.f;
     const float r = aaRef1_.process(aaRef0_.process(ref));
     const float e = aaErr1_.process(aaErr0_.process(err));
     if (++decimCounter_ >= decim_) {
         decimCounter_ = 0;
         heldOut_ = adaptiveDecimated(mode, r, e, haveSeparateErr);
     }
+    if (controlGuard_.latched) return 0.f;
     // 0차 홀드 후 저역통과로 보간
     return up1_.process(up0_.process(heldOut_));
 }
 
-void AncProcessor::process(const float* in, int inCh, float* out, int outCh, int frames) {
+void AncProcessor::process(const float* in, int inCh, float* out, int outCh, int frames, bool inputComplete) {
     int mode = mode_.load(std::memory_order_relaxed);
-    if (mode != activeMode_ || resetRequested_.exchange(false)) {
+    const bool reset = resetRequested_.exchange(false);
+    if (mode != activeMode_ || reset) {
         enterMode(mode);
         activeMode_ = mode;
     }
@@ -278,6 +323,31 @@ void AncProcessor::process(const float* in, int inCh, float* out, int outCh, int
     const float toneOffset = param(kTonePhaseDeg) / kRadToDeg;
     const float probeLevel = std::clamp(param(kProbeLevel), 0.f, kOutputCeiling);
     const bool haveSeparateErr = inCh >= 2;
+    const float referenceOffset = mode == static_cast<int>(Mode::Tone) ? toneOffset : 0.f;
+    const bool adaptiveMode = mode >= static_cast<int>(Mode::SecPathId) &&
+                              mode <= static_cast<int>(Mode::FxLmsFeedback);
+    if (measurementGap_ || (!inputComplete && inputWasComplete_) || adaptiveGain_ != gainTarget) {
+        invalidateAdaptivePath();
+        // Any active burst measurement spanning a gap is invalid.
+        probeState_ = ProbeState::Baseline;
+        probeCounter_ = 0; probeNoiseAcc_ = 0.0; probeArmed_ = false;
+    }
+    adaptiveGain_ = gainTarget;
+    inputWasComplete_ = inputComplete;
+    if (!inputComplete) recoveryFrames_ = static_cast<int>(sampleRate_ * 0.25f);
+    const bool controlMode = mode == static_cast<int>(Mode::FxLmsFeedback) ||
+                             mode == static_cast<int>(Mode::FxLmsFeedforward);
+    mNeedsErrorMic_ = adaptiveMode && (!inputComplete || recoveryFrames_ > 0) ? 3.f :
+        mode == static_cast<int>(Mode::FxLmsFeedforward) && !haveSeparateErr ? 1.f :
+        controlMode && !fx_.hasSecondaryPath() ? 2.f : 0.f;
+    if (measurementGap_ || !inputComplete || measuredHz_ != toneHz ||
+        measuredOffset_ != referenceOffset || measuredGain_ != gainTarget) {
+        toneMeasurement_.reset();
+        measuredHz_ = toneHz;
+        measuredOffset_ = referenceOffset;
+        measuredGain_ = gainTarget;
+        measurementGap_ = false;
+    }
 
     for (int i = 0; i < frames; ++i) {
         const float x0 = in[i * inCh];
@@ -287,12 +357,11 @@ void AncProcessor::process(const float* in, int inCh, float* out, int outCh, int
         errPow_ += levelSmooth_ * (x1 * x1 - errPow_);
         gain_ += gainSmooth_ * (gainTarget - gain_);
 
-        // lock-in: 출력 발진기 위상 기준으로 마이크 입력의 toneHz 성분 측정
+        // Reference includes the selected Tone offset, but is not hardware/DAC time aligned.
         const float tp = static_cast<float>(tonePhase_);
-        const float c = std::cos(tp);
-        const float s = std::sin(tp);
-        lockI_ += lockSmooth_ * (x0 * c - lockI_);
-        lockQ_ += lockSmooth_ * (x0 * s - lockQ_);
+        const float c = std::cos(tp + referenceOffset);
+        const float s = std::sin(tp + referenceOffset);
+        if (inputComplete) toneMeasurement_.process(x0, c, s);
 
         float y = 0.f;
         bool applyGain = true;
@@ -305,16 +374,18 @@ void AncProcessor::process(const float* in, int inCh, float* out, int outCh, int
                 y = -invertLpf1_.process(invertLpf0_.process(delay_.data()[delay]));
                 break;
             case Mode::Tone:
-                y = std::sin(tp + toneOffset);
+                y = s;
                 break;
             case Mode::LatencyProbe:
-                y = probeStep(x0, probeLevel);
+                y = inputComplete ? probeStep(x0, probeLevel) : 0.f;
                 applyGain = false;
                 break;
             case Mode::SecPathId:
             case Mode::FxLmsFeedforward:
             case Mode::FxLmsFeedback:
-                y = adaptiveStep(mode, x0, x1, haveSeparateErr);
+                if (inputComplete && recoveryFrames_ <= 0) {
+                    y = adaptiveStep(mode, x0, x1, haveSeparateErr);
+                }
                 break;
             case Mode::Off:
             default:
@@ -325,7 +396,12 @@ void AncProcessor::process(const float* in, int inCh, float* out, int outCh, int
         tonePhase_ += toneInc;
         if (tonePhase_ >= kTwoPi) tonePhase_ -= kTwoPi;
 
+        if (controlMode && controlGuard_.latched) y = 0.f;
+        if (controlMode && !controlGuard_.latched && inputComplete && recoveryFrames_ <= 0 &&
+            fx_.hasSecondaryPath() && (mode != static_cast<int>(Mode::FxLmsFeedforward) || haveSeparateErr)) ++controlFrames_;
         float o = applyGain ? y * gain_ : y;
+        if (controlMode && std::isfinite(o) && std::fabs(o) > kOutputCeiling)
+            controlMetrics_[11].store(controlMetrics_[11].load() + 1.f);
         if (!std::isfinite(o)) o = 0.f;
         o = std::clamp(o, -kOutputCeiling, kOutputCeiling);
         outPow_ += levelSmooth_ * (o * o - outPow_);
@@ -333,15 +409,29 @@ void AncProcessor::process(const float* in, int inCh, float* out, int outCh, int
         float* frameOut = out + i * outCh;
         for (int ch = 0; ch < outCh; ++ch) frameOut[ch] = o;
         ++frame_;
+        if (inputComplete && recoveryFrames_ > 0) --recoveryFrames_;
     }
 
+    controlMetrics_[0] = controlGuard_.latched ? 3.f : !controlMode ? 0.f :
+        !inputComplete || recoveryFrames_ > 0 || !fx_.hasSecondaryPath() ||
+        (mode == static_cast<int>(Mode::FxLmsFeedforward) && !haveSeparateErr) ? 1.f : 2.f;
+    controlMetrics_[13] = static_cast<float>(controlFrames_ / sampleRate_);
+    const int idState = fx_.identificationState();
+    const bool buffering = !inputComplete || recoveryFrames_ > 0;
+    mSecondaryState_ = adaptiveMode && buffering ? 5.f : fx_.hasSecondaryPath() ? 2.f :
+        mode == static_cast<int>(Mode::SecPathId) ? static_cast<float>(idState == 0 ? 1 : idState) :
+        reidentificationNeeded_ ? 4.f : 0.f;
+    mIdentificationSeconds_ = fx_.identificationSeconds();
+    mRecoveryMs_ = recoveryFrames_ * 1000.f / sampleRate_;
+    mWeightNorm_ = fx_.weightNorm();
     mInRmsDb_.store(toDb(inPow_), std::memory_order_relaxed);
     mOutRmsDb_.store(toDb(outPow_), std::memory_order_relaxed);
     mErrRmsDb_.store(toDb(haveSeparateErr ? errPow_ : decErrPow_), std::memory_order_relaxed);
-    // x = A·sin(tp+φ) → <x·sin> = A/2·cosφ, <x·cos> = A/2·sinφ
-    const float amp = 2.f * std::sqrt(lockI_ * lockI_ + lockQ_ * lockQ_);
-    mToneAmpDb_.store(amp <= 1e-6f ? -120.f : 20.f * std::log10(amp), std::memory_order_relaxed);
-    mTonePhase_.store(std::atan2(lockI_, lockQ_) * kRadToDeg, std::memory_order_relaxed);
+    mToneAmpDb_.store(toneMeasurement_.amplitudeDb, std::memory_order_relaxed);
+    mTonePhase_.store(toneMeasurement_.phaseDeg, std::memory_order_relaxed);
+    mPhaseStatus_.store(static_cast<float>(toneMeasurement_.status), std::memory_order_relaxed);
+    mPhaseSpeed_.store(toneMeasurement_.speedDegPerSecond, std::memory_order_relaxed);
+    mToneFraction_.store(toneMeasurement_.toneFraction, std::memory_order_relaxed);
 }
 
 ProcessorMetrics AncProcessor::metrics() const {
@@ -353,12 +443,33 @@ ProcessorMetrics AncProcessor::metrics() const {
     m.probeCount = mProbeCount_.load();
     m.toneAmpDb = mToneAmpDb_.load();
     m.tonePhaseDeg = mTonePhase_.load();
+    m.phaseStatus = mPhaseStatus_.load();
+    m.phaseSpeed = mPhaseSpeed_.load();
+    m.toneFraction = mToneFraction_.load();
     m.weightNorm = mWeightNorm_.load();
     m.idResidualDb = mIdResidualDb_.load();
     m.divergences = mDivergences_.load();
     m.needsErrorMic = mNeedsErrorMic_.load();
     m.decimatedRate = sampleRate_ / static_cast<float>(decim_);
     m.errRmsDb = mErrRmsDb_.load();
+    m.secondaryState = mSecondaryState_.load();
+    m.identificationSeconds = mIdentificationSeconds_.load();
+    m.recoveryMs = mRecoveryMs_.load();
+    m.controlState = controlMetrics_[0].load();
+    m.faultReason = controlMetrics_[1].load();
+    m.faultSeconds = controlMetrics_[2].load();
+    m.faultMu = controlMetrics_[3].load();
+    m.faultGain = controlMetrics_[4].load();
+    m.faultInputDb = controlMetrics_[5].load();
+    m.faultOutput = controlMetrics_[6].load();
+    m.faultNorm = controlMetrics_[7].load();
+    m.nonfiniteCount = controlMetrics_[8].load();
+    m.outputLimitCount = controlMetrics_[9].load();
+    m.normLimitCount = controlMetrics_[10].load();
+    m.clippedFrames = controlMetrics_[11].load();
+    m.faultClippedFrames = controlMetrics_[12].load();
+    m.controlSeconds = controlMetrics_[13].load();
+
     return m;
 }
 

@@ -5,6 +5,8 @@
 #include <cstdint>
 
 #include "AdaptiveFilter.h"
+#include "ControlGuard.h"
+#include "MeasurementDiagnostics.h"
 
 namespace anc {
 
@@ -37,9 +39,11 @@ enum Param : int {
 struct ProcessorMetrics {
     float inRmsDb, outRmsDb;
     float probeLastMs, probeMedianMs, probeCount;
-    float toneAmpDb, tonePhaseDeg;
+    float toneAmpDb, tonePhaseDeg, phaseStatus, phaseSpeed, toneFraction;
     float weightNorm, idResidualDb, divergences;
     float needsErrorMic, decimatedRate, errRmsDb;
+    float secondaryState, identificationSeconds, recoveryMs;
+    float controlState, faultReason, faultSeconds, faultMu, faultGain, faultInputDb, faultOutput, faultNorm, nonfiniteCount, outputLimitCount, normLimitCount, clippedFrames, faultClippedFrames, controlSeconds;
 };
 
 class AncProcessor {
@@ -59,12 +63,17 @@ public:
     void requestReset() { resetRequested_.store(true); }
 
     /** 실시간 안전: 할당/락 없음. in 은 inCh 인터리브, out 은 outCh 인터리브. */
-    void process(const float* in, int inCh, float* out, int outCh, int frames);
+    void process(const float* in, int inCh, float* out, int outCh, int frames, bool inputComplete = true);
 
     ProcessorMetrics metrics() const;
+    // Called only on the audio thread. Incomplete input is not a valid phase observation.
+    void notifyInputDiscontinuity() { measurementGap_ = true; }
+
 
 private:
     void enterMode(int mode);
+    void invalidateAdaptivePath();
+    void controlFailure(int reason, float y, float norm);
     void updateFilters(float lpfHz);
     float probeStep(float x, float level);
     float adaptiveStep(int mode, float ref, float err, bool haveSeparateErr);
@@ -92,8 +101,9 @@ private:
 
     // Tone / lock-in
     double tonePhase_ = 0.0;
-    float lockI_ = 0.f, lockQ_ = 0.f;
-    float lockSmooth_ = 0.0001f;
+    ToneMeasurement toneMeasurement_;
+    float measuredHz_ = -1.f, measuredOffset_ = -1.f, measuredGain_ = -1.f;
+    bool measurementGap_ = false;
 
     // Latency probe
     enum class ProbeState { Baseline, Emit, Listen, Cooldown };
@@ -110,18 +120,26 @@ private:
 
     // 적응 처리 (데시메이션된 속도에서 동작)
     FxLms fx_;
+    ControlGuard controlGuard_;
+    int64_t controlFrames_ = 0;
+    std::array<std::atomic<float>, 14> controlMetrics_{};
     int decim_ = 4;
     int decimCounter_ = 0;
     float heldOut_ = 0.f;
     Biquad aaRef0_, aaRef1_, aaErr0_, aaErr1_, up0_, up1_;
     int divergenceCount_ = 0;
     int healthCounter_ = 0;
+    int recoveryFrames_ = 0;
+    float adaptiveGain_ = -1.f;
+    bool inputWasComplete_ = true, reidentificationNeeded_ = false;
+    std::atomic<float> mSecondaryState_{0.f}, mIdentificationSeconds_{0.f}, mRecoveryMs_{0.f};
     float decErrPow_ = 0.f;
 
     // 메트릭 (오디오 스레드 → UI)
     std::atomic<float> mInRmsDb_{-120.f}, mOutRmsDb_{-120.f}, mErrRmsDb_{-120.f};
     std::atomic<float> mProbeLast_{-1.f}, mProbeMedian_{-1.f}, mProbeCount_{0.f};
     std::atomic<float> mToneAmpDb_{-120.f}, mTonePhase_{0.f};
+    std::atomic<float> mPhaseStatus_{0.f}, mPhaseSpeed_{0.f}, mToneFraction_{0.f};
     std::atomic<float> mWeightNorm_{0.f}, mIdResidualDb_{0.f}, mDivergences_{0.f};
     std::atomic<float> mNeedsErrorMic_{0.f};
 };

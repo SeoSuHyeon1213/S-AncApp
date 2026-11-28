@@ -5,6 +5,12 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Handler
+import android.net.Uri
+import android.os.Build
+import android.os.SystemClock
+import java.io.File
+import java.time.ZoneId
+import com.anclab.app.recording.*
 import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -55,6 +61,10 @@ data class AncUiState(
     val unprocessedSupported: Boolean = false,
     val metrics: AudioMetrics = AudioMetrics(),
     val message: String? = null,
+    val recordingIntervalSeconds: Int = 1,
+    val recording: RecordingStatus = RecordingStatus(),
+    val selectedRecording: String? = null,
+    val exportBusy: Boolean = false,
 )
 
 class AncViewModel(app: Application) : AndroidViewModel(app) {
@@ -68,6 +78,87 @@ class AncViewModel(app: Application) : AndroidViewModel(app) {
         AncUiState(unprocessedSupported = AudioDevices.supportsUnprocessed(audioManager))
     )
     val state: StateFlow<AncUiState> = _state.asStateFlow()
+
+    private val recorder = TestRecording(File(app.filesDir, "test-recordings"),
+        onStatus = { status -> viewModelScope.launch {
+            _state.update { it.copy(recording = status,
+                selectedRecording = it.selectedRecording ?: status.files.firstOrNull()) }
+        } },
+        onFailure = { message -> viewModelScope.launch { showMessage("기록 오류: $message") } },
+    )
+    private var sessionName: String? = null
+    private var sessionInput: DeviceItem? = null
+    private var sessionOutput: DeviceItem? = null
+    private var recordingStartMs = 0L
+    private var metricTimeMs = 0L
+    private var interval: RecordingInterval? = null
+    private var pendingExport: String? = null
+    private val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()
+
+    fun setRecordingInterval(seconds: Int) {
+        if (!_state.value.running && seconds in listOf(1, 2, 5, 10, 30))
+            _state.update { it.copy(recordingIntervalSeconds = seconds) }
+    }
+
+    fun selectRecording(name: String) {
+        if (!_state.value.exportBusy && name in _state.value.recording.files)
+            _state.update { it.copy(selectedRecording = name) }
+    }
+
+    fun prepareExport(): String? {
+        val s = _state.value
+        if (s.running || s.recording.active || s.exportBusy) return null
+        val name = s.selectedRecording?.takeIf { it in s.recording.files } ?: return null
+        pendingExport = name
+        _state.update { it.copy(exportBusy = true) }
+        return name
+    }
+
+    fun exportRecording(uri: Uri?) {
+        val name = pendingExport
+        pendingExport = null
+        if (uri == null || name == null) {
+            _state.update { it.copy(exportBusy = false) }
+            if (uri != null) showMessage("기록을 다시 선택하고 CSV 저장을 눌러주세요.")
+            return
+        }
+        recorder.export(name, { getApplication<Application>().contentResolver.openOutputStream(uri, "wt") }) { error ->
+            viewModelScope.launch {
+                _state.update { it.copy(exportBusy = false) }
+                showMessage(if (error == null) "CSV 파일을 저장했습니다." else "CSV 저장 실패: $error (앱 내부 기록은 유지됩니다.)")
+            }
+        }
+    }
+
+    private fun readMetrics(engine: EngineType): AudioMetrics = when (engine) {
+        EngineType.OBOE -> NativeAudioEngine.metrics()
+        EngineType.KOTLIN -> AudioMetrics(
+            running = kotlinLoop.isRunning, sampleRate = kotlinLoop.sampleRate,
+            bufferSize = kotlinLoop.bufferFrames, inputChannels = 1,
+            inputRmsDb = kotlinLoop.inputRmsDb, outputRmsDb = kotlinLoop.outputRmsDb,
+        )
+    }
+
+    private fun record(type: String, detail: String = "") {
+        val name = sessionName ?: return
+        val s = _state.value
+        val now = SystemClock.elapsedRealtime()
+        val input = sessionInput
+        val output = sessionOutput
+        val p = s.settings
+        val context: List<Any?> = listOf(
+            1, name.removeSuffix(".csv"), type, TestCsv.utc(System.currentTimeMillis()),
+            now - recordingStartMs, (now - metricTimeMs).coerceAtLeast(0), detail,
+            version, "${Build.MANUFACTURER} ${Build.MODEL}", Build.VERSION.SDK_INT, ZoneId.systemDefault().id,
+            s.recordingIntervalSeconds, s.engine.name, s.mode.name,
+            input?.id, input?.let { "${it.typeLabel} ${it.name}" } ?: "system default",
+            output?.id, output?.let { "${it.typeLabel} ${it.name}" }.orEmpty(),
+            s.stereoInput, s.unprocessedSupported,
+            audioManager.getStreamVolume(AudioManager.STREAM_MUSIC), audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC),
+            p.gain, p.delaySamples, p.lpfHz, p.toneHz, p.tonePhaseDeg, p.mu, p.idMu, p.leakage, p.probeLevel,
+        )
+        recorder.append(context + MetricCsv.values(s.metrics, s.engine == EngineType.OBOE))
+    }
 
     private val deviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
@@ -118,6 +209,13 @@ class AncViewModel(app: Application) : AndroidViewModel(app) {
     fun selectMode(mode: AncMode) {
         val s = _state.value
         if (mode.nativeOnly && s.engine == EngineType.KOTLIN) return
+        if ((mode == AncMode.FXLMS_FEEDBACK || mode == AncMode.FXLMS_FEEDFORWARD) &&
+            (!s.running || s.metrics.secondaryState != 2)
+        ) {
+            showMessage("S-path ID에서 '준비됨'을 확인한 뒤 중지하지 않고 ANC 모드로 전환하세요.")
+            return
+        }
+        if (s.running && mode != s.mode) record("mode_request", "${s.mode.name} -> ${mode.name}")
         _state.update { it.copy(mode = mode) }
         if (s.running) {
             when (s.engine) {
@@ -149,6 +247,7 @@ class AncViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun resetAdaptive() {
+        if (_state.value.running) record("reset_request")
         if (_state.value.engine == EngineType.OBOE) NativeAudioEngine.resetAdaptive()
     }
 
@@ -158,7 +257,7 @@ class AncViewModel(app: Application) : AndroidViewModel(app) {
     /** RECORD_AUDIO 권한 확인 후 호출 */
     fun start() {
         val s = _state.value
-        if (s.running) return
+        if (s.running || s.exportBusy) return
 
         val output = s.selectedOutputId?.let {
             AudioDevices.find(audioManager, it, AudioManager.GET_DEVICES_OUTPUTS)
@@ -192,13 +291,29 @@ class AncViewModel(app: Application) : AndroidViewModel(app) {
                 nativeActive = true
             }
         }
-        _state.update { it.copy(running = true, message = null) }
+        sessionInput = s.inputs.firstOrNull { it.id == s.selectedInputId }
+        sessionOutput = s.outputs.firstOrNull { it.id == s.selectedOutputId }
+        val initial = readMetrics(s.engine)
+        recordingStartMs = SystemClock.elapsedRealtime()
+        metricTimeMs = recordingStartMs
+        interval = RecordingInterval(s.recordingIntervalSeconds * 1000L, recordingStartMs)
+        sessionName = recorder.begin(System.currentTimeMillis())
+        _state.update { it.copy(running = true, message = null, metrics = initial, selectedRecording = sessionName) }
+        record("start")
         startPolling(s.engine)
     }
 
     fun stop(reason: String? = null) {
         pollJob?.cancel()
         pollJob = null
+        val wasRunning = _state.value.running
+        if (wasRunning) {
+            // Capture final metrics while stream settings and latency are still available.
+            runCatching { readMetrics(_state.value.engine) }.onSuccess { m ->
+                metricTimeMs = SystemClock.elapsedRealtime()
+                _state.update { it.copy(metrics = m) }
+            }
+        }
         kotlinLoop.stop()
         if (nativeActive) {
             NativeAudioEngine.stop()
@@ -210,6 +325,12 @@ class AncViewModel(app: Application) : AndroidViewModel(app) {
                 metrics = it.metrics.copy(running = false),
                 message = reason ?: it.message,
             )
+        }
+        if (wasRunning) {
+            record("stop", reason ?: "user_stop")
+            sessionName = null
+            interval = null
+            recorder.finish()
         }
     }
 
@@ -232,30 +353,23 @@ class AncViewModel(app: Application) : AndroidViewModel(app) {
         pollJob = viewModelScope.launch {
             while (isActive) {
                 delay(100)
-                when (engine) {
-                    EngineType.OBOE -> {
-                        val m = NativeAudioEngine.metrics()
-                        _state.update { it.copy(metrics = m) }
-                        if (m.disconnected) {
-                            stop("오디오 장치 연결이 끊어져 중지했습니다.")
-                            return@launch
-                        }
-                    }
-                    EngineType.KOTLIN -> {
-                        val m = AudioMetrics(
-                            running = kotlinLoop.isRunning,
-                            sampleRate = kotlinLoop.sampleRate,
-                            bufferSize = kotlinLoop.bufferFrames,
-                            inputChannels = 1,
-                            inputRmsDb = kotlinLoop.inputRmsDb,
-                            outputRmsDb = kotlinLoop.outputRmsDb,
-                        )
-                        _state.update { it.copy(metrics = m) }
-                        if (!kotlinLoop.isRunning) {
-                            stop(kotlinLoop.lastError?.let { "오디오 오류: $it" })
-                            return@launch
-                        }
-                    }
+                val previous = _state.value.metrics
+                val m = readMetrics(engine)
+                metricTimeMs = SystemClock.elapsedRealtime()
+                _state.update { it.copy(metrics = m) }
+                val events = buildList {
+                    if (m.divergences != previous.divergences) add("divergence")
+                    if (m.controlState != previous.controlState) add("control_state")
+                    if (m.secondaryState != previous.secondaryState) add("s_path_state")
+                    if (m.readErrors != previous.readErrors) add("read_error")
+                    if (m.readFallback != previous.readFallback) add("read_fallback")
+                }
+                if (events.isNotEmpty()) record("diagnostic_change", events.joinToString("|"))
+                if (interval?.due(metricTimeMs) == true) record("sample")
+                if (m.disconnected || !m.running) {
+                    stop(if (m.disconnected) "오디오 장치 연결이 끊어져 중지했습니다."
+                        else kotlinLoop.lastError?.let { "오디오 오류: $it" } ?: "오디오 스트림이 정지했습니다.")
+                    return@launch
                 }
             }
         }
@@ -263,6 +377,7 @@ class AncViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         stop()
+        recorder.shutdown()
         audioManager.unregisterAudioDeviceCallback(deviceCallback)
         super.onCleared()
     }

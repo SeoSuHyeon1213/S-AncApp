@@ -41,7 +41,8 @@ void Biquad::setLowpass(float sampleRate, float cutoffHz, float q) {
 
 // ---------------------------------------------------------------------------
 
-void FxLms::configure(int controlTaps, int secondaryTaps) {
+void FxLms::configure(int controlTaps, int secondaryTaps, float sampleRate) {
+    idSampleRate_ = std::max(1.f, sampleRate);
     w_.assign(static_cast<size_t>(std::max(1, controlTaps)), 0.f);
     s_.assign(static_cast<size_t>(std::max(1, secondaryTaps)), 0.f);
     x_.resize(controlTaps);
@@ -71,6 +72,7 @@ void FxLms::resetSecondaryPath() {
     idResidualPow_ = 0.f;
     idErrorPow_ = 0.f;
     hasSecPath_ = false;
+    idFrames_ = idGoodFrames_ = 0;
 }
 
 void FxLms::pushOutput(float u) {
@@ -90,7 +92,15 @@ float FxLms::identify(float e, float mu) {
 
     idResidualPow_ += kPowSmooth * (r * r - idResidualPow_);
     idErrorPow_ += kPowSmooth * (e * e - idErrorPow_);
-    hasSecPath_ = true;
+    ++idFrames_;
+    // Conservative readiness heuristic: 3 s of valid observations, including
+    // 1 continuous second below -12 dB residual, with audible modelled energy.
+    const bool good = std::isfinite(r) && mu > 0.f && uEnergy_ > 1e-5f &&
+                      idErrorPow_ > 1e-8f && idResidualRatio() < 0.06309573f &&
+                      dot(s_.data(), s_.data(), m) > 1e-12f;
+    idGoodFrames_ = good ? idGoodFrames_ + 1 : 0;
+    hasSecPath_ = idFrames_ >= static_cast<int64_t>(3.f * idSampleRate_) &&
+                  idGoodFrames_ >= static_cast<int64_t>(idSampleRate_);
     return r;
 }
 

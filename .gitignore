@@ -9,3 +9,7 @@
 /captures/
 .externalNativeBuild/
 .cxx/
+
+# Local native test build outputs
+/*.obj
+/read_guard_tests.exe
