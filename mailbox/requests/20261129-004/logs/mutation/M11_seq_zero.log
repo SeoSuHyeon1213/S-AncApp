@@ -1,0 +1,70 @@
+'vswhere.exe' is not recognized as an internal or external command,
+operable program or batch file.
+main.cpp
+D:\AncApp\tools\measurement_tests\main.cpp(24): warning C4244: '=': 'double'에서 '_Ty'(으)로 변환하면서 데이터가 손실될 수 있습니다.
+        with
+        [
+            _Ty=float
+        ]
+p0_tests.cpp
+read_guard_tests.cpp
+AncProcessor.cpp
+AdaptiveFilter.cpp
+코드를 생성하고 있습니다...
+PASS: fixed 100 Hz phase is stable, including near wrap boundary
+PASS: tone peak amplitude is preserved
+PASS: fixed 300 Hz phase
+PASS: 0.1 Hz mismatch reads +36 deg/s across +/-180 wrap
+PASS: negative drift sign
+PASS: weak tone does not report stable phase
+PASS: strong off-frequency input rejected
+PASS: reset invalidates old phase/drift
+PASS: production processor publishes stable phase
+PASS: discard notification invalidates phase immediately
+PASS: phase recovers after continuous input
+PASS: incomplete zero-padded block is excluded from phase observation
+PASS: phase reference includes selected 90 degree output offset
+PASS: frequency edit restarts settling
+PASS: gain edit restarts settling
+PASS: clock estimate waits for baseline
+PASS: timestamp rates detect +100 ppm
+PASS: timestamp regression invalidates old estimate
+PASS: different nominal rates normalized
+PASS: prime waits for requested frames plus cushion
+PASS: normal input packet is preserved
+PASS: large backlog trimmed while retaining 192-frame cushion
+PASS: insufficient availability requests reprime without failed read
+PASS: reprime restores cushion before reading
+PASS: reprime completes once cushion recovered
+PASS: small-capacity stream does not wait forever
+PASS: unsupported availability falls back to read
+PASS: unexpected partial read re-arms priming
+PASS: 60 s 192-frame packets/96-frame callbacks with jitter: no drop/short read
+PASS: 60 s 384-frame packets/96-frame callbacks with jitter: no drop/short read
+PASS: one identification sample never makes ANC ready
+PASS: good short identification cannot bypass minimum duration
+PASS: converged synthetic path reaches ready state
+PASS: silent path rejected despite zero residual
+PASS: uncorrelated disturbance cannot pass identification gate
+PASS: burst test precondition: path verified before the burst
+PASS: 50 ms burst degrades live residual but keeps verified readiness
+PASS: burst-perturbed live model is never promoted over the verified one
+PASS: quality recovers after burst
+PASS: revoke test precondition: path verified before noise
+PASS: sustained noise is detected as failing quality
+PASS: readiness held one frame before the 2 s revoke boundary
+PASS: readiness revoked exactly at 2 s of continuous failure
+PASS: hold test precondition: UI reads ready
+PASS: short dip makes quality fail after the UI read ready
+PASS: FB request during a quality dip is held: request kept, S-path ID continues, no reject
+PASS: while held, identification keeps running and the verified model stays frozen
+PASS: held FB request enters as soon as quality recovers, within the hold time and without a reject
+PASS: FB entered after the hold controls with the verified model, not the perturbed live model
+PASS: timeout test precondition: sustained disturbance makes quality fail
+PASS: sustained failure keeps the request held without control until the timeout
+PASS: a new press restarts the hold timer: reject comes 1 s after the latest press
+PASS: hold timeout rejects with reason 1 for the latest request and reverts to S-path ID before the 2 s revoke
+PASS: cancel test precondition: quality fails
+PASS: cancel test: FB request held
+PASS: a different request cancels the hold without a reject
+FAIL: request sequence wraps from 2^24-1 to 1, never 0 (0 means no request)

@@ -1,0 +1,16 @@
+APK: D:\AncApp\app\build\outputs\apk\debug\app-debug.apk
+SHA-256: 119CF3971D78FCD118610CC7EBCC47BEAC94467A2CB3832A0A6AF58E23F7ECB0
+zipalign -c -P 16 4 exit=0
+ELF 16KB LOAD check scope: 64-bit ABIs (arm64-v8a, x86_64) only; 32-bit ABIs listed as INFO, not checked
+lib/armeabi-v7a/libandroidx.graphics.path.so INFO 32-bit, out of 16KB scope
+lib/armeabi-v7a/libc++_shared.so INFO 32-bit, out of 16KB scope
+lib/armeabi-v7a/liboboe.so INFO 32-bit, out of 16KB scope
+lib/armeabi-v7a/libancengine.so INFO 32-bit, out of 16KB scope
+lib/arm64-v8a/libandroidx.graphics.path.so readelf_exit=0 LOAD align=[0x4000,0x4000,0x4000] PASS
+lib/arm64-v8a/libc++_shared.so readelf_exit=0 LOAD align=[0x4000,0x4000,0x4000,0x4000] PASS
+lib/arm64-v8a/liboboe.so readelf_exit=0 LOAD align=[0x4000,0x4000,0x4000] PASS
+lib/x86_64/libandroidx.graphics.path.so readelf_exit=0 LOAD align=[0x4000,0x4000,0x4000] PASS
+lib/x86_64/libc++_shared.so readelf_exit=0 LOAD align=[0x4000,0x4000,0x4000,0x4000] PASS
+lib/x86_64/liboboe.so readelf_exit=0 LOAD align=[0x4000,0x4000,0x4000] PASS
+lib/arm64-v8a/libancengine.so readelf_exit=0 LOAD align=[0x4000,0x4000,0x4000] PASS
+lib/x86_64/libancengine.so readelf_exit=0 LOAD align=[0x4000,0x4000,0x4000] PASS

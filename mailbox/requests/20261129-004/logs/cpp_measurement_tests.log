@@ -1,0 +1,128 @@
+'vswhere.exe' is not recognized as an internal or external command,
+operable program or batch file.
+main.cpp
+D:\AncApp\tools\measurement_tests\main.cpp(24): warning C4244: '=': 'double'에서 '_Ty'(으)로 변환하면서 데이터가 손실될 수 있습니다.
+        with
+        [
+            _Ty=float
+        ]
+p0_tests.cpp
+read_guard_tests.cpp
+AncProcessor.cpp
+AdaptiveFilter.cpp
+코드를 생성하고 있습니다...
+PASS: fixed 100 Hz phase is stable, including near wrap boundary
+PASS: tone peak amplitude is preserved
+PASS: fixed 300 Hz phase
+PASS: 0.1 Hz mismatch reads +36 deg/s across +/-180 wrap
+PASS: negative drift sign
+PASS: weak tone does not report stable phase
+PASS: strong off-frequency input rejected
+PASS: reset invalidates old phase/drift
+PASS: production processor publishes stable phase
+PASS: discard notification invalidates phase immediately
+PASS: phase recovers after continuous input
+PASS: incomplete zero-padded block is excluded from phase observation
+PASS: phase reference includes selected 90 degree output offset
+PASS: frequency edit restarts settling
+PASS: gain edit restarts settling
+PASS: clock estimate waits for baseline
+PASS: timestamp rates detect +100 ppm
+PASS: timestamp regression invalidates old estimate
+PASS: different nominal rates normalized
+PASS: prime waits for requested frames plus cushion
+PASS: normal input packet is preserved
+PASS: large backlog trimmed while retaining 192-frame cushion
+PASS: insufficient availability requests reprime without failed read
+PASS: reprime restores cushion before reading
+PASS: reprime completes once cushion recovered
+PASS: small-capacity stream does not wait forever
+PASS: unsupported availability falls back to read
+PASS: unexpected partial read re-arms priming
+PASS: 60 s 192-frame packets/96-frame callbacks with jitter: no drop/short read
+PASS: 60 s 384-frame packets/96-frame callbacks with jitter: no drop/short read
+PASS: one identification sample never makes ANC ready
+PASS: good short identification cannot bypass minimum duration
+PASS: converged synthetic path reaches ready state
+PASS: silent path rejected despite zero residual
+PASS: uncorrelated disturbance cannot pass identification gate
+PASS: burst test precondition: path verified before the burst
+PASS: 50 ms burst degrades live residual but keeps verified readiness
+PASS: burst-perturbed live model is never promoted over the verified one
+PASS: quality recovers after burst
+PASS: revoke test precondition: path verified before noise
+PASS: sustained noise is detected as failing quality
+PASS: readiness held one frame before the 2 s revoke boundary
+PASS: readiness revoked exactly at 2 s of continuous failure
+PASS: hold test precondition: UI reads ready
+PASS: short dip makes quality fail after the UI read ready
+PASS: FB request during a quality dip is held: request kept, S-path ID continues, no reject
+PASS: while held, identification keeps running and the verified model stays frozen
+PASS: held FB request enters as soon as quality recovers, within the hold time and without a reject
+PASS: FB entered after the hold controls with the verified model, not the perturbed live model
+PASS: timeout test precondition: sustained disturbance makes quality fail
+PASS: sustained failure keeps the request held without control until the timeout
+PASS: a new press restarts the hold timer: reject comes 1 s after the latest press
+PASS: hold timeout rejects with reason 1 for the latest request and reverts to S-path ID before the 2 s revoke
+PASS: cancel test precondition: quality fails
+PASS: cancel test: FB request held
+PASS: a different request cancels the hold without a reject
+PASS: request sequence wraps from 2^24-1 to 1, never 0 (0 means no request)
+PASS: revoke switch test precondition: ready
+PASS: sustained disturbance revokes the verified model after about 2 s in S-path ID
+PASS: FB request after revoke is rejected with reason 2 and reverts to S-path ID
+PASS: after the revoke reject, identification keeps emitting probe noise and no control starts
+PASS: re-identification after revoke reaches ready
+PASS: FB after re-identification is accepted without a new reject
+PASS: candidate test precondition: first candidate pending, nothing verified yet
+PASS: live model passing alone does not promote a candidate whose own residual fails
+PASS: a fresh, well-predicting candidate is promoted afterwards
+PASS: NaN error input invalidates verified model without poisoning power accumulators
+PASS: normal input after a non-finite reset re-identifies to ready
+PASS: Inf error input invalidates verified model without poisoning power accumulators
+PASS: normal input after a non-finite reset re-identifies to ready
+PASS: finite input whose power overflows float invalidates verified model
+PASS: normal input after a non-finite reset re-identifies to ready
+PASS: processor NaN test precondition: ready
+PASS: processor NaN input invalidates the S-path and outputs finite silence
+PASS: processor re-identifies to ready after a NaN input sample
+PASS: native FB gate stays silent without quality path
+PASS: incomplete input cannot emit ID noise or train the path
+PASS: full production processor identifies 20 ms acoustic loopback
+PASS: mode switch waits for output/input history to settle
+PASS: ready path survives ID to FB transition
+PASS: gap immediately mutes control and begins recovery
+PASS: gap invalidates path and requires reidentification after recovery
+PASS: fresh identification restores readiness after gap
+PASS: gain edit invalidates calibration
+PASS: stream restart cannot reuse old calibration
+PASS: first two finite failures permit a bounded retry
+PASS: third failure at sliding 10-second boundary latches stop
+PASS: latched fault never expires automatically
+PASS: reidentification clears latch and old failures expire
+PASS: mixed finite failure reasons share the same budget
+PASS: one nonfinite event immediately latches stop
+PASS: FB readiness is reported as observation, not proven stable ANC
+PASS: production processor immediately silences and latches a nonfinite failure
+PASS: failure snapshot and invalidated calibration are published
+PASS: controller reset cannot bypass a latched fault or repeat failures
+PASS: switching FB to FF cannot bypass the fault
+PASS: explicit reidentification clears stop but retains diagnostic history
+PASS: early return to FB from S-path ID without a verified model is rejected and identification continues
+PASS: fresh identification in the same stream restores readiness and preserves fault evidence
+PASS: explicit FB selection after successful reidentification resumes observation
+PASS: finite unstable FF is stopped after three failures, without indefinite reset retries
+PASS: finite output and norm threshold failures retain distinct counters and snapshot
+PASS: optimistic availability cannot discard the current audio payload
+PASS: persistent overstated availability triggers one fallback, not discard/underrun runaway
+PASS: new stream rechecks availability after a guarded session
+PASS: real backlog retains the newest contiguous payload and counts actual discarded frames
+PASS: short trim keeps a valid payload and counts only the three frames really discarded
+PASS: stereo trim preserves channel order and frame alignment
+PASS: extra read API error preserves the already reserved payload
+PASS: primary API error is distinguishable from empty input
+PASS: short primary read cannot be followed by a destructive trim
+PASS: capacity-limited buffer never overflows when trimming is requested
+PASS: unsupported availability uses one nonblocking payload read
+PASS: initial priming without calibration stays uncalibrated, not reidentify
+All measurement tests passed.

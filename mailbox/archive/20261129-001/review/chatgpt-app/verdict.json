@@ -1,0 +1,66 @@
+{
+  "job": "20261129-001",
+  "verdict": "changes_requested",
+  "summary": "자동 검사 다섯 건의 결과는 원본 로그와 종료 코드에 일치합니다. 상태 6에서 Kotlin의 전환 보류와 네이티브의 FB/FF 진입 허용이 충돌하므로 변경을 요청합니다.",
+  "review_markdown": "## 요약\n상태 6의 전환 보류를 오디오 스레드에서도 적용하고, 재검수에서 UI 측정값과 실제 전환 시점 사이의 경쟁 조건을 검증해야 합니다.\n\n## 지적 사항\n후보 승격에 후보 자체의 잔차를 사용하고, 비유한 값이 식별 전력 누산기에 남지 않도록 처리해야 합니다. 하네스는 요청한 검사가 빠졌거나 APK·ELF 검증이 실제로 수행되지 않은 경우 전체 통과를 표시할 수 있습니다. 검사 로그가 검수 diff와 동일한 작업본에서 생성됐는지 입증할 소스 지문도 필요합니다.\n\n## 테스트 결과 대조\nC++ 87개와 JVM 24개 통과, Python 합성 시뮬레이션 실행, Debug APK 빌드 성공, 로그에 나열된 64비트 라이브러리 8개의 16KB 정렬을 확인했습니다. 파일 8개의 해시는 ready.json과 일치합니다. 합성 테스트는 실제 음향 감소의 근거로 사용하지 않았습니다.\n\n## 실기기에서 확인할 것\n상태 6 진입·복귀와 전환 보류, 연속 품질 미달 시 검증 모델 해제, 분리·백그라운드·발산 보호, 콜백 부하 및 동일 배치의 ANC 켜기·끄기 비교를 확인해야 합니다.",
+  "findings": [
+    {
+      "severity": "blocker",
+      "file": "app/src/main/cpp/AncProcessor.cpp",
+      "line": 137,
+      "issue": "상태 6에서 네이티브가 FB/FF 진입을 허용합니다.",
+      "evidence": "Kotlin은 상태 2만 허용하지만 오디오 스레드는 qualityFailing()을 검사하지 않고 useVerifiedPath()를 호출합니다. 상태 6에서 FB 진입을 성공으로 기대하는 회귀 테스트도 있습니다.",
+      "suggestion": "오디오 스레드에서 전환 순간의 품질을 확인하고, 거절 시 ID를 계속 실행하며 거절 사유를 전달하세요. UI가 2를 읽은 뒤 6으로 바뀌는 전환을 테스트하세요."
+    },
+    {
+      "severity": "major",
+      "file": "app/src/main/cpp/AdaptiveFilter.cpp",
+      "line": 130,
+      "issue": "승격할 후보가 아니라 계속 갱신되는 라이브 모델의 품질을 확인합니다.",
+      "evidence": "후보는 구간 시작의 복사본이며, 이후 0.25초 동안의 good 판정은 라이브 s_로 계산한 잔차를 사용합니다.",
+      "suggestion": "후보 자체의 예측 잔차를 평가하고, 라이브 모델만 품질 기준을 통과할 때 후보가 승격되지 않는지 테스트하세요."
+    },
+    {
+      "severity": "major",
+      "file": "app/src/main/cpp/AdaptiveFilter.cpp",
+      "line": 108,
+      "issue": "비유한 입력이나 잔차가 전력 누산기를 오염시킬 수 있습니다.",
+      "evidence": "g의 유한성으로 계수 갱신을 제한하지만 r과 e는 별도 검사 없이 전력 누산기에 들어갑니다. NaN 누산기는 정상 입력이 돌아와도 정상값으로 복구되지 않습니다.",
+      "suggestion": "누산 전에 검사하고, 모델과 누산기를 함께 초기화하거나 명시적으로 재식별을 요구하세요. NaN·무한대 및 유한 산술 오버플로를 검증하세요."
+    },
+    {
+      "severity": "major",
+      "file": "tools/harness/run_checks.ps1",
+      "line": 153,
+      "issue": "요청한 검사나 산출물이 빠져도 전체 통과가 가능합니다.",
+      "evidence": "전체 판정은 fail 행만 찾습니다. APK가 없으면 정렬 행이 생략되고, ELF 대상이 0개여도 성공 상태가 유지될 수 있습니다. readelf의 종료 코드는 확인하지 않습니다.",
+      "suggestion": "요청한 검사와 산출물을 명시적으로 대조하고, 누락된 검사·APK·필수 라이브러리 또는 비정상 도구 종료가 전체 통과로 이어지지 않도록 하세요."
+    },
+    {
+      "severity": "major",
+      "file": "tools/harness/new_request.ps1",
+      "line": 70,
+      "issue": "검사 로그와 검수 diff 사이에 소스 내용 일치 검증이 없습니다.",
+      "evidence": "최신 검사 폴더를 기본 선택하며 기준 커밋과 미커밋 경로 수만으로는 두 시점의 파일 내용 일치를 확인할 수 없습니다.",
+      "suggestion": "검사 시작과 종료에 작업본 지문을 수집하고, 요청 생성 시 검수 대상의 지문과 대조하세요."
+    }
+  ],
+  "test_results": [
+    {"check": "cpp_measurement_tests", "claimed": "종료 0, 통과 87개, 실패 0개", "verified": "confirmed", "note": "원본에서 통과 87개와 실패 0개를 집계했고 checks.json의 종료 코드 0과 일치합니다. 상태 6에서 네이티브 진입 거절을 검증하는 로그는 확인 불가입니다."},
+    {"check": "jvm_recording_tests", "claimed": "종료 0, 통과 24개, 실패 0개", "verified": "confirmed", "note": "원본의 통과 24개와 실패 0개 및 완료 문구를 확인했습니다. Android 저장창은 별도 검증 대상입니다."},
+    {"check": "fxlms_sim", "claimed": "종료 0, 통과·실패 표시 각 0개, 단언 없는 시뮬레이션 실행", "verified": "confirmed", "note": "로그 수치는 모델 오차 −29.8dB, 피크 탭 242/242, 마지막 2초 FB 및 FF 각각 −26.0dB, FB 필터 크기 1.384입니다. 합성 결과입니다."},
+    {"check": "apk_debug_build", "claimed": "종료 0, Debug APK 빌드 성공", "verified": "confirmed", "note": "원본의 빌드 성공 문구, 43개 작업 중 6개 실행과 세 ABI 네이티브 빌드 작업을 확인했습니다."},
+    {"check": "apk_16kb_alignment", "claimed": "종료 0, 16KB 정렬 통과, APK SHA-256 53F190D3C2796EDE1570F1E428275F9D5656BF64B7588531DD04E12411DB7396", "verified": "confirmed", "note": "로그의 zipalign 종료 0, 64비트 라이브러리 8개의 LOAD 정렬 0x4000 및 일치하는 해시 문자열을 확인했습니다."},
+    {"check": "overall", "claimed": "전체 통과, 기준 커밋 f345a54ad3c2121e21f6815752605ab211fbd423, 미커밋 경로 16개", "verified": "confirmed", "note": "다섯 결과가 모두 통과로 기록됐고 커밋·경로 수는 검사 메타데이터와 일치합니다."},
+    {"check": "검사 작업본과 변경분의 동일성", "claimed": "첨부 검사 결과를 검수 대상 변경분의 검증에 사용", "verified": "not_verifiable", "note": "첨부 파일 해시는 일치하지만, 검사 당시 작업본과 diff를 같은 소스 내용으로 묶는 지문이 없습니다."}
+  ],
+  "device_test_required": [
+    "고정 배치에서 짧은 소음 후 상태 6과 복귀를 기록하고, 상태 6 및 UI 갱신 사이에 요청된 FB/FF 전환이 보류되는지 확인합니다.",
+    "연속 품질 미달 시 검증 모델 해제와 재식별 과정을 확인합니다. 입력 누락·XRun·이득 변경은 별도 원인으로 기록합니다.",
+    "이어폰을 착용하지 않은 상태에서 출력 한도, 이어폰 분리, 백그라운드 정지, 발산 후 무음 유지와 콜백 부하를 확인합니다.",
+    "동일 음원·배치·측정 위치에서 ANC 켜기와 끄기 구간을 비교해 실제 저주파 감소량을 측정합니다."
+  ],
+  "questions_for_human": [
+    "재검수 패킷에 검수 대상과 동일한 작업본의 NativeAudioEngine, AudioMetrics, MetricCsv, AncProcessor, AncScreen, AncViewModel, MainActivity, ControlGuard 전체 소스와 검사 시점의 작업본 지문을 포함해주세요."
+  ]
+}

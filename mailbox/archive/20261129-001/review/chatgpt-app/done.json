@@ -1,0 +1,8 @@
+{
+  "job": "20261129-001",
+  "verdict": "changes_requested",
+  "reviewer": "chatgpt-app",
+  "note": "pasted into the conversation by the human; transcribed by claude",
+  "finished_at": "2026-11-29T22:01:42+09:00",
+  "files": ["review.md", "verdict.json"]
+}

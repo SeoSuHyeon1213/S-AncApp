@@ -1,0 +1,70 @@
+{
+    "created_at":  "2026-11-29T22:30:39+09:00",
+    "commit":  "f345a54ad3c2121e21f6815752605ab211fbd423",
+    "uncommitted_paths":  22,
+    "fingerprint_start":  "8BDA86D86E40004F07730EFCD899E9BCBFA2FE93CDC3DB3571474EE8688963F4",
+    "fingerprint_end":  "8BDA86D86E40004F07730EFCD899E9BCBFA2FE93CDC3DB3571474EE8688963F4",
+    "required":  [
+                     "cpp_measurement_tests",
+                     "jvm_recording_tests",
+                     "fxlms_sim",
+                     "apk_debug_build",
+                     "apk_16kb_alignment"
+                 ],
+    "overall":  "pass",
+    "overall_reasons":  [
+
+                        ],
+    "checks":  [
+                   {
+                       "name":  "cpp_measurement_tests",
+                       "status":  "pass",
+                       "exit_code":  0,
+                       "passed":  110,
+                       "failed":  0,
+                       "seconds":  8.3,
+                       "log":  "cpp_measurement_tests.log",
+                       "note":  "synthetic-signal tests; not an acoustic test"
+                   },
+                   {
+                       "name":  "jvm_recording_tests",
+                       "status":  "pass",
+                       "exit_code":  0,
+                       "passed":  30,
+                       "failed":  0,
+                       "seconds":  7.6,
+                       "log":  "jvm_recording_tests.log",
+                       "note":  "JVM only; Android file picker needs device test"
+                   },
+                   {
+                       "name":  "fxlms_sim",
+                       "status":  "pass",
+                       "exit_code":  0,
+                       "passed":  0,
+                       "failed":  0,
+                       "seconds":  5,
+                       "log":  "fxlms_sim.log",
+                       "note":  "no assertions; ideal linear path + periodic tones; reviewer checks printed dB values"
+                   },
+                   {
+                       "name":  "apk_debug_build",
+                       "status":  "pass",
+                       "exit_code":  0,
+                       "passed":  0,
+                       "failed":  0,
+                       "seconds":  11.3,
+                       "log":  "apk_debug_build.log",
+                       "note":  "Debug APK for device testing only"
+                   },
+                   {
+                       "name":  "apk_16kb_alignment",
+                       "status":  "pass",
+                       "exit_code":  0,
+                       "passed":  0,
+                       "failed":  0,
+                       "seconds":  0,
+                       "log":  "apk_alignment.log",
+                       "note":  "apk sha256 119CF3971D78FCD118610CC7EBCC47BEAC94467A2CB3832A0A6AF58E23F7ECB0"
+                   }
+               ]
+}

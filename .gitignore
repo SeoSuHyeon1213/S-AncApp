@@ -13,3 +13,6 @@
 # Local native test build outputs
 /*.obj
 /read_guard_tests.exe
+
+# Harness: device test data in mailbox (large / may be private)
+/mailbox/**/data/

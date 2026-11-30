@@ -93,6 +93,14 @@ void AncProcessor::prepare(int sampleRate, int inputChannels) {
     mProbeMedian_.store(-1.f);
     mProbeCount_.store(0.f);
     mDivergences_.store(0.f);
+    mModeRejects_.store(0.f);
+    mModeRejectReason_.store(0.f);
+    // 요청 번호(requestSeq_)는 재시작해도 이어간다: UI가 가진 번호와 겹치지 않게 하기 위함.
+    mModeRejectSeq_.store(0.f);
+    mActiveMode_.store(-1.f);
+    mModeHolding_.store(0.f);
+    holdRequest_ = 0;
+    holdFrames_ = 0;
 }
 
 void AncProcessor::updateFilters(float lpfHz) {
@@ -131,8 +139,10 @@ void AncProcessor::enterMode(int mode) {
             break;
         case Mode::FxLmsFeedforward:
         case Mode::FxLmsFeedback:
-            // 식별된 2차 경로(ŝ)는 유지하고 제어 필터만 초기화
+            // 식별된 2차 경로는 유지하고 제어 필터만 초기화.
+            // 라이브 ŝ 는 품질 저하 구간에도 계속 바뀌므로 마지막 검증 모델을 쓴다.
             fx_.resetControl();
+            fx_.useVerifiedPath();
             break;
         default:
             break;
@@ -298,6 +308,13 @@ float AncProcessor::adaptiveStep(int mode, float ref, float err, bool haveSepara
     if (controlGuard_.latched) return 0.f;
     const float r = aaRef1_.process(aaRef0_.process(ref));
     const float e = aaErr1_.process(aaErr0_.process(err));
+    // S-path ID: 비유한 입력은 안티에일리어싱 필터 상태에 남아 이후 모든 샘플을 NaN으로 만든다.
+    // 필터·모델을 함께 무효화하고 정상 입력 복구 대기 후 처음부터 다시 식별한다.
+    // (FB/FF에서는 기존대로 제어 출력의 비유한 감지가 fault latch로 처리한다.)
+    if (mode == static_cast<int>(Mode::SecPathId) && (!std::isfinite(r) || !std::isfinite(e))) {
+        invalidateAdaptivePath();
+        return 0.f;
+    }
     if (++decimCounter_ >= decim_) {
         decimCounter_ = 0;
         heldOut_ = adaptiveDecimated(mode, r, e, haveSeparateErr);
@@ -308,11 +325,50 @@ float AncProcessor::adaptiveStep(int mode, float ref, float err, bool haveSepara
 }
 
 void AncProcessor::process(const float* in, int inCh, float* out, int outCh, int frames, bool inputComplete) {
-    int mode = mode_.load(std::memory_order_relaxed);
+    const uint32_t request = modeRequest_.load(std::memory_order_relaxed);
+    int mode = static_cast<int>(request & 0xFFu);
     const bool reset = resetRequested_.exchange(false);
+    const bool controlRequest = mode == static_cast<int>(Mode::FxLmsFeedback) ||
+                                mode == static_cast<int>(Mode::FxLmsFeedforward);
+    // FB/FF 진입 판정. UI가 '준비됨'을 읽은 뒤 이 콜백 전에 상태가 바뀌었을 수 있다.
+    //  품질 미달(상태 6, 검증 모델 유지 중): 바로 거절하지 않고 기존 모드(S-path ID)를 계속하며
+    //    요청을 대기시킨다. 대기 중 품질이 회복되면 그 콜백에서 진입하고, kModeHoldSeconds 동안
+    //    회복되지 않으면 거절(사유 1)한다. 실기기에서 화면 터치 순간의 짧은 미달로 FB 요청이
+    //    반복 거절된 문제(20261129-003 실기기 CSV) 때문에 둔 대기다.
+    //  S-path ID 중 검증 모델 해제: 즉시 거절(사유 2).
+    // Off 등 다른 모드에서 경로 없이 들어온 FB/FF는 기존대로 무음 대기(제어 정지 상태 2)로 둔다.
+    int rejectReason = 0;
+    bool hold = false;
+    if (controlRequest && mode != activeMode_) {
+        if (fx_.qualityFailing() && activeMode_ >= 0) {
+            if (holdRequest_ != request) { holdRequest_ = request; holdFrames_ = 0; }  // 새 요청마다 대기 시간을 새로 잰다
+            holdFrames_ += frames;
+            if (holdFrames_ >= static_cast<int64_t>(kModeHoldSeconds * sampleRate_)) rejectReason = 1;
+            else hold = true;
+        } else if (activeMode_ == static_cast<int>(Mode::SecPathId) && !fx_.hasSecondaryPath()) {
+            rejectReason = 2;
+        }
+    }
+    if (!hold) holdRequest_ = 0;
+    mModeHolding_.store(hold ? 1.f : 0.f);
+    if (hold) mode = activeMode_;  // 요청 워드는 그대로 두고 이번 콜백은 기존 모드로 처리
+    if (rejectReason != 0) {
+        // 제어를 시작하지 않고 기존 모드(S-path ID)를 계속하며, 이 요청만 되돌리고 사유를 알린다.
+        // 요청 번호까지 비교하는 CAS라서, UI가 그사이 새 요청을 넣었다면 되돌리지 않고
+        // 다음 콜백에서 그 새 요청을 처리한다(같은 모드의 재요청도 번호가 달라 보존된다).
+        const int keep = activeMode_ >= 0 ? activeMode_ : static_cast<int>(Mode::SecPathId);
+        uint32_t expected = request;
+        modeRequest_.compare_exchange_strong(expected, (request & ~0xFFu) | static_cast<uint32_t>(keep),
+                                             std::memory_order_relaxed);
+        mModeRejects_.store(mModeRejects_.load() + 1.f);
+        mModeRejectReason_.store(static_cast<float>(rejectReason));
+        mModeRejectSeq_.store(static_cast<float>(request >> 8));
+        mode = keep;
+    }
     if (mode != activeMode_ || reset) {
         enterMode(mode);
         activeMode_ = mode;
+        mActiveMode_.store(static_cast<float>(mode));
     }
 
     const float gainTarget = std::clamp(param(kGain), 0.f, 0.5f);
@@ -418,7 +474,10 @@ void AncProcessor::process(const float* in, int inCh, float* out, int outCh, int
     controlMetrics_[13] = static_cast<float>(controlFrames_ / sampleRate_);
     const int idState = fx_.identificationState();
     const bool buffering = !inputComplete || recoveryFrames_ > 0;
-    mSecondaryState_ = adaptiveMode && buffering ? 5.f : fx_.hasSecondaryPath() ? 2.f :
+    // 6: 검증 모델은 보관 중이지만 마지막 식별 품질이 기준 미달 → UI와 네이티브 모두 FB/FF 진입을 보류한다.
+    // (FB/FF 중에는 진입 게이트 때문에 qualityFailing()이 항상 거짓이다.)
+    mSecondaryState_ = adaptiveMode && buffering ? 5.f :
+        fx_.hasSecondaryPath() ? (fx_.qualityFailing() ? 6.f : 2.f) :
         mode == static_cast<int>(Mode::SecPathId) ? static_cast<float>(idState == 0 ? 1 : idState) :
         reidentificationNeeded_ ? 4.f : 0.f;
     mIdentificationSeconds_ = fx_.identificationSeconds();
@@ -469,6 +528,11 @@ ProcessorMetrics AncProcessor::metrics() const {
     m.clippedFrames = controlMetrics_[11].load();
     m.faultClippedFrames = controlMetrics_[12].load();
     m.controlSeconds = controlMetrics_[13].load();
+    m.modeRejects = mModeRejects_.load();
+    m.modeRejectReason = mModeRejectReason_.load();
+    m.modeRejectSeq = mModeRejectSeq_.load();
+    m.activeMode = mActiveMode_.load();
+    m.modeHolding = mModeHolding_.load();
 
     return m;
 }

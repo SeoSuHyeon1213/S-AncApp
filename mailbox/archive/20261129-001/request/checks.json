@@ -1,0 +1,58 @@
+{
+    "created_at":  "2026-11-29T21:49:50+09:00",
+    "commit":  "f345a54ad3c2121e21f6815752605ab211fbd423",
+    "uncommitted_paths":  16,
+    "overall":  "pass",
+    "checks":  [
+                   {
+                       "name":  "cpp_measurement_tests",
+                       "status":  "pass",
+                       "exit_code":  0,
+                       "passed":  87,
+                       "failed":  0,
+                       "seconds":  7,
+                       "log":  "cpp_measurement_tests.log",
+                       "note":  "synthetic-signal tests; not an acoustic test"
+                   },
+                   {
+                       "name":  "jvm_recording_tests",
+                       "status":  "pass",
+                       "exit_code":  0,
+                       "passed":  24,
+                       "failed":  0,
+                       "seconds":  8.2,
+                       "log":  "jvm_recording_tests.log",
+                       "note":  "JVM only; Android file picker needs device test"
+                   },
+                   {
+                       "name":  "fxlms_sim",
+                       "status":  "pass",
+                       "exit_code":  0,
+                       "passed":  0,
+                       "failed":  0,
+                       "seconds":  5.2,
+                       "log":  "fxlms_sim.log",
+                       "note":  "no assertions; ideal linear path + periodic tones; reviewer checks printed dB values"
+                   },
+                   {
+                       "name":  "apk_debug_build",
+                       "status":  "pass",
+                       "exit_code":  0,
+                       "passed":  0,
+                       "failed":  0,
+                       "seconds":  2.7,
+                       "log":  "apk_debug_build.log",
+                       "note":  "Debug APK for device testing only"
+                   },
+                   {
+                       "name":  "apk_16kb_alignment",
+                       "status":  "pass",
+                       "exit_code":  0,
+                       "passed":  0,
+                       "failed":  0,
+                       "seconds":  0,
+                       "log":  "apk_alignment.log",
+                       "note":  "apk sha256 53F190D3C2796EDE1570F1E428275F9D5656BF64B7588531DD04E12411DB7396"
+                   }
+               ]
+}

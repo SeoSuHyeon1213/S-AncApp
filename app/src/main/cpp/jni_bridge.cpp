@@ -22,8 +22,8 @@ JNIEXPORT jint JNICALL JNI_FN(nativeStart)(JNIEnv*, jobject, jint inputDeviceId,
 
 JNIEXPORT void JNICALL JNI_FN(nativeStop)(JNIEnv*, jobject) { engine().stop(); }
 
-JNIEXPORT void JNICALL JNI_FN(nativeSetMode)(JNIEnv*, jobject, jint mode) {
-    engine().processor().setMode(mode);
+JNIEXPORT jint JNICALL JNI_FN(nativeSetMode)(JNIEnv*, jobject, jint mode) {
+    return static_cast<jint>(engine().processor().setMode(mode));
 }
 
 JNIEXPORT void JNICALL JNI_FN(nativeSetParam)(JNIEnv*, jobject, jint id, jfloat value) {

@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["job", "verdict", "summary", "review_markdown", "findings", "test_results", "device_test_required", "questions_for_human"],
+  "properties": {
+    "job": { "type": "string" },
+    "verdict": { "type": "string", "enum": ["approve", "changes_requested", "blocked"] },
+    "summary": { "type": "string" },
+    "review_markdown": { "type": "string" },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["severity", "file", "line", "issue", "evidence", "suggestion"],
+        "properties": {
+          "severity": { "type": "string", "enum": ["blocker", "major", "minor", "nit"] },
+          "file": { "type": "string" },
+          "line": { "type": ["integer", "null"] },
+          "issue": { "type": "string" },
+          "evidence": { "type": "string" },
+          "suggestion": { "type": "string" }
+        }
+      }
+    },
+    "test_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check", "claimed", "verified", "note"],
+        "properties": {
+          "check": { "type": "string" },
+          "claimed": { "type": "string" },
+          "verified": { "type": "string", "enum": ["confirmed", "mismatch", "not_verifiable"] },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "device_test_required": { "type": "array", "items": { "type": "string" } },
+    "questions_for_human": { "type": "array", "items": { "type": "string" } }
+  }
+}

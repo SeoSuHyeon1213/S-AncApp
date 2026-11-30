@@ -327,6 +327,11 @@ void NativeAudioEngine::fillMetrics(float* m, int count) {
     m[kMClippedFrames] = pm.clippedFrames;
     m[kMFaultClippedFrames] = pm.faultClippedFrames;
     m[kMControlSeconds] = pm.controlSeconds;
+    m[kMModeRejects] = pm.modeRejects;
+    m[kMModeRejectReason] = pm.modeRejectReason;
+    m[kMModeRejectSeq] = pm.modeRejectSeq;
+    m[kMActiveMode] = pm.activeMode;
+    m[kMModeHolding] = pm.modeHolding;
 
 
     std::lock_guard<std::mutex> guard(lock_);

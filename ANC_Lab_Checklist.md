@@ -287,3 +287,37 @@
 - 안내: ANC_Lab_0.2.3_Recording_Guide.md
 - 산출물: ANC-Lab-0.2.3-debug.apk (versionCode 5).
 - SHA-256: 4F83ECDA54F8E429517C5C2774EB4F08B57C896911B701C3BE8FECF6E44F252F
+
+## 13. 2026-11-29 — 0.2.3 시험판(검수 20261129-003) S-path 검증 모델·전환 보류
+
+- 검수: 20261129-001(`changes_requested`) → 002(`changes_requested`) → 003 **`approve`** (Codex CLI). 001은 ChatGPT 앱 검수도 받음. 기록 `mailbox/archive/`, `mailbox/reviews/20261129-003/`.
+- [x] 하네스: 요청 검사 누락·skipped → 전체 fail, readelf 종료 코드·64비트 ELF 0개 fail, 작업본 지문(검사 시작·종료·요청·확정), 검수 요청에 전체 소스 포함.
+- [x] 후보 ŝ는 자체 예측 잔차(−12 dB 미만)로 0.25초 확인해야 검증 모델로 승격(진단 휴리스틱).
+- [x] 상태 6(품질 저하 · 검증 모델 보관 중)과 S-path ID 중 검증 모델 해제 상태에서 오디오 스레드가 FB/FF 진입을 거절하고 식별 계속(사유 1·2).
+- [x] 모드 요청에 요청 번호를 붙여 거절 통지를 해당 요청에만 연결. UI는 번호가 맞을 때만 실제 실행 모드로 되돌리고 모드 요청을 다시 보내지 않음.
+- [x] NaN·무한대·전력 오버플로를 누산 전에 감지해 모델·누산기 초기화 후 재식별.
+- [x] 측정값 74개(`modeRejects`, `modeRejectReason`, `modeRejectSeq`, `activeMode` 추가), CSV schemaVersion 2·105열, 이벤트 `mode_rejected`.
+- [x] 자동 검사: C++ 110, JVM 30, sim 실행, Debug APK, 16KB 정렬 pass (`build/harness/checks/20261129-223005`). 변이 7건(M1~M7) 모두 해당 테스트 실패 확인. 합성 신호 테스트이며 ANC 성능 근거가 아님.
+- [ ] 실기기 테스트 T1~T7 (안내 `ANC_Lab_20261129-003_Device_Test_Guide.md`).
+- [ ] 실기기 CSV GPT 분석.
+- [ ] 003 minor: 요청 번호 24비트 순환 시 0 건너뛰기 + 경계 테스트(다음 변경).
+- 바꾸지 않음: 출력 클립 50%, 이득 기본 5%·최대 30%, 램프 20 ms, 분리·백그라운드 정지, 발산 무음 고정.
+- 산출물: `build/test-apk/ANC-Lab-0.2.3-20261129-003-debug.apk` (versionName 0.2.3 / versionCode 5 그대로 — 이전 시험판과 SHA-256·CSV schemaVersion으로 구분).
+- SHA-256: 119CF3971D78FCD118610CC7EBCC47BEAC94467A2CB3832A0A6AF58E23F7ECB0
+- 출시: 하지 않음(Debug 시험판만).
+
+## 14. 2026-11-29 — 0.2.3 시험판(검수 20261129-004) FB/FF 전환 대기·003 시험판 실기기 결과
+
+- 003 시험판 실기기 1회(SM-S916N, CX31993 USB 헤드셋, 미디어 음량 15/15, 이득 30%):
+  - FB 요청 9회 중 8회 즉시 거절(사유 1). 준비됨 상태 잔차가 −13~−17 dB로 기준(−12 dB)에 붙어 2↔6이 자주 오감. 화면 터치 영향은 추정(미확인).
+  - FB 진입 약 4.5초 뒤 발산 → 출력 한도 초과 3회 → 정지 고정·모델 무효화. 클립 프레임 115,410(약 2.4초). 콜백 CPU 최대 22%, XRun 0. 소음 감소 비교 구간 없음.
+- [x] 상태 6 중 FB/FF 요청은 최대 1초 대기 후 품질 회복 시 진입, 아니면 거절(진단 휴리스틱, 근거는 위 CSV의 6→2 복귀 0.1~0.5초). 측정값 `modeHolding`(75개), CSV schemaVersion 3·106열, 이벤트 `mode_holding`.
+- [x] 발산 정지 고정 시 화면 안내 문구 추가(정책 변경 없음). 요청 번호 순환 시 0 건너뛰기.
+- [x] 자동 검사: C++ 114, JVM 31, sim, Debug APK, 16KB pass (`build/harness/checks/20261129-230639`). 변이 M8~M11 해당 테스트 실패. 합성 신호 테스트이며 ANC 성능 근거가 아님.
+- [x] GPT 검수 004 `approve` (major: 클립 지속 → 사람 결정, minor: 한 콜백 회복으로 진입 → 재시험으로 판단).
+- [ ] 재시험 R1~R5 (안내 `ANC_Lab_20261129-004_Device_Test_Guide.md`).
+- [ ] 청력 안전: 발산 감지 전 클립 출력 정책 변경 여부(사람 결정).
+- [ ] FB 발산 원인 분석(별도 작업).
+- 산출물: `build/test-apk/ANC-Lab-0.2.3-20261129-004-debug.apk` (versionName 0.2.3 / versionCode 5 그대로, CSV schemaVersion 3으로 구분).
+- SHA-256: 374BAAE01834EE0F1546BFF968BF41B7E52B58CE4340A15AFC3F3F74FF4095A3
+- 출시: 하지 않음(Debug 시험판만).

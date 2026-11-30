@@ -1,0 +1,208 @@
+{
+    "job":  "20261129-002",
+    "ready_at":  "2026-11-29T22:17:58+09:00",
+    "from":  "claude",
+    "fingerprint":  "CB82DC2C2A02394E973DAE533A21AE284D22D7B1DC6751C7CB328CA34EE60722",
+    "files":  [
+                  {
+                      "path":  "changes.diff",
+                      "sha256":  "AFCF47487811160D7DEEDD8087D31119C24D0114D07C8AA565FC9C9DC649C9E8"
+                  },
+                  {
+                      "path":  "checks.json",
+                      "sha256":  "035C9B727209A835C3E691FAC3B1FDF3B0CB40A0315E967E87CB0648C900ABE5"
+                  },
+                  {
+                      "path":  "fingerprint.json",
+                      "sha256":  "F605028AE898260093BDDCBAA7761F526D75D4DE9059145ED0620F7E47853857"
+                  },
+                  {
+                      "path":  "request.md",
+                      "sha256":  "9086A45AFD16E6757723086DD997C0D5C42ECA70D9E584A83C650E525B11A1A3"
+                  },
+                  {
+                      "path":  "logs/cpp_measurement_tests.log",
+                      "sha256":  "008C2852D6ABFB7C4DF6F84A098EAB50B8914AF1B1F1E488E7AD586169F8C25E"
+                  },
+                  {
+                      "path":  "logs/jvm_recording_tests.log",
+                      "sha256":  "D1A21BB014C541DAA00CAB3E7CFA0E99C469A605701883DB99A9009793D48294"
+                  },
+                  {
+                      "path":  "logs/fxlms_sim.log",
+                      "sha256":  "9A757185FE14FA77073B2AFFB828143B761C4699C9E471015CF324329F7AA908"
+                  },
+                  {
+                      "path":  "logs/apk_debug_build.log",
+                      "sha256":  "4DF31AA26665DAF18BC3F8DE6B25CBB76F2027D6E2AFA849F565624AFFAD5A77"
+                  },
+                  {
+                      "path":  "logs/apk_alignment.log",
+                      "sha256":  "FC3A67AE15CA4C7664E072A23836913F3990D1A7C3B3126043C050817CC0BFC4"
+                  },
+                  {
+                      "path":  "logs/mutation/M1_native_gate.log",
+                      "sha256":  "71010DB9BA8C78D19C0B6ED4B0381A397CDDB654F654D6FA64534D70D0418DC1"
+                  },
+                  {
+                      "path":  "logs/mutation/M1_native_gate.checks.json",
+                      "sha256":  "5CD6360D4E6EECBF9305DE090F58F9FFF85597F0B3BC9F97728FBB829F880B67"
+                  },
+                  {
+                      "path":  "logs/mutation/M2_candidate.log",
+                      "sha256":  "5A5AAC4009B4705C85B9DBD3E128136DFE83AA0245E5A4ACB38E26A073A1A680"
+                  },
+                  {
+                      "path":  "logs/mutation/M2_candidate.checks.json",
+                      "sha256":  "CCF764A4DD20269422ED4A201658229063090BA92525BD3574BF959D3DA8612B"
+                  },
+                  {
+                      "path":  "logs/mutation/M3_nonfinite_fxlms.log",
+                      "sha256":  "7CA46A6C6310FDE402AE75A14C9AAB1C4AA6F5C304F8314DC9CC356DE28AF1FA"
+                  },
+                  {
+                      "path":  "logs/mutation/M3_nonfinite_fxlms.checks.json",
+                      "sha256":  "85FEF14D87BCBE76E3E92266EBAD1213E0C72F3565198DE5D9E404355232A55F"
+                  },
+                  {
+                      "path":  "logs/mutation/M4_nonfinite_proc.log",
+                      "sha256":  "8D0B96C0F18D29144CA183D73FA2583C50C53B994CD02B888E3F468A9C5B55CA"
+                  },
+                  {
+                      "path":  "logs/mutation/M4_nonfinite_proc.checks.json",
+                      "sha256":  "48710BBBCB1DD6785E0A87DF903DEDF1EBDDE417BF315582B0B053691C390B29"
+                  },
+                  {
+                      "path":  "sources/.gitignore",
+                      "sha256":  "F56D6F01F61B2A8A9EEF9A010A67655C07522E2E55E6BCC3CBD64FD80A796381"
+                  },
+                  {
+                      "path":  "sources/AGENTS.md",
+                      "sha256":  "8AA5809A5E934D61BD17AFA8AC8DB42FEAE6EC156BC4514C66823E55AE5725B6"
+                  },
+                  {
+                      "path":  "sources/CHECKLIST.md",
+                      "sha256":  "BBC3966BBFD227CE8848234C2ECBF5B643F0964ACD10297073BBBFA492633236"
+                  },
+                  {
+                      "path":  "sources/CLAUDE.md",
+                      "sha256":  "5CBE0CFF980F68D8A09C7BC12DCC11B9EA3C4096BE07B3423AE77FE951AF379E"
+                  },
+                  {
+                      "path":  "sources/README.md",
+                      "sha256":  "0D35429DDE1DBA0E0114E558FEAF924A8E86C9DF26504ACB8898852277D95508"
+                  },
+                  {
+                      "path":  "sources/.claude/skills/anc-harness/SKILL.md",
+                      "sha256":  "3D2B8B75C15D419F892A0BA086722E02633BF8E96A2F93E53D56D0EE796E9442"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/AdaptiveFilter.cpp",
+                      "sha256":  "1255972A63DD7494004D59209CD64F84CFCEAC0F52C50905126B5DD09BC10256"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/AdaptiveFilter.h",
+                      "sha256":  "8C781154C98BF8CA9F34032AC8DBD8E0C03AE90454B66B22CB280C158D37F4C9"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/AncProcessor.cpp",
+                      "sha256":  "ADB6F9614190005475BEEDC001F93028E20DEC9A835F64320C827A59FDB1699B"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/AncProcessor.h",
+                      "sha256":  "0A8308814638AE1DFCDA47AEE6178C9E909ED1B8517E708563052747A5B1CD64"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/ControlGuard.h",
+                      "sha256":  "45AFD852668EC98CFE2A90F9B1825E2B7B93322ECCB925BEEABC6D8F30A4D8EF"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/InputBufferPolicy.h",
+                      "sha256":  "A756D510EAB3551EEAB30A2B78577A9332BD748FAE3F0B0FF4647249821D82DB"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/jni_bridge.cpp",
+                      "sha256":  "FD0B576CD5A10B20608595C0890919869E9302BD19A817BB6BFE3279FDED2FAA"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/MeasurementDiagnostics.h",
+                      "sha256":  "FBE2D67FADD88372737B0C98854DEEBAF1CA2225CF41E7C702C6BA8D0FE25FEE"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/NativeAudioEngine.cpp",
+                      "sha256":  "0DB24156B5EEAEF83B0EECFE3CCF1CE5C20FA4200EAA26D3970065E478D9613A"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/NativeAudioEngine.h",
+                      "sha256":  "DCFA01C839B4846F08FB7EA5DDA346358C3D90AEFF8008A099DC6FE11F4A3260"
+                  },
+                  {
+                      "path":  "sources/app/src/main/java/com/anclab/app/MainActivity.kt",
+                      "sha256":  "907FDE598DC7469A9978E98912E0AC67CAC862FECEA9B9E48C9061663C3295FB"
+                  },
+                  {
+                      "path":  "sources/app/src/main/java/com/anclab/app/audio/AudioMetrics.kt",
+                      "sha256":  "9D7B3BF13F396838CCEA94689E5F546C50FE079CF65EE7F55B7B91C1550A5A42"
+                  },
+                  {
+                      "path":  "sources/app/src/main/java/com/anclab/app/audio/NativeAudioEngine.kt",
+                      "sha256":  "E31A52A304FDCD33F06773ED3E575808D242932DEE4A1C531DBB2FA3E152FB7F"
+                  },
+                  {
+                      "path":  "sources/app/src/main/java/com/anclab/app/recording/MetricCsv.kt",
+                      "sha256":  "D7D8D7EE5395D432A65BD45399684A09FC16E5F48DF10EA7C175AD64C4ACC6B0"
+                  },
+                  {
+                      "path":  "sources/app/src/main/java/com/anclab/app/recording/TestRecording.kt",
+                      "sha256":  "DD84DC004E5BC5A3245CD22CD904C9668AE7A3E0D2B1433C26565AFD4CBBF73B"
+                  },
+                  {
+                      "path":  "sources/app/src/main/java/com/anclab/app/ui/AncScreen.kt",
+                      "sha256":  "BF4A90CECE2260B038298EF9D9271CFFBD7AE28C01EABE9A185978ED66B3B896"
+                  },
+                  {
+                      "path":  "sources/app/src/main/java/com/anclab/app/ui/AncViewModel.kt",
+                      "sha256":  "19B5EAB5511210CC9B5A92153CA797BA949ED492DEC6C6B79D718D696920A1F1"
+                  },
+                  {
+                      "path":  "sources/tools/harness/ask_gpt.ps1",
+                      "sha256":  "404EC87929E5CCC75DCADB5C75FF941FED4DFA7A6B0750190B86161FF9F408B1"
+                  },
+                  {
+                      "path":  "sources/tools/harness/fingerprint.ps1",
+                      "sha256":  "2586257F95525640708BFA94F325C0FF2E3BB085FA9BFFCBED1D7156CAD0D15D"
+                  },
+                  {
+                      "path":  "sources/tools/harness/new_request.ps1",
+                      "sha256":  "1D2FACE9CE24FFD86C9E9CF65EED3AB10FEECEB52615890B5946339C326784B0"
+                  },
+                  {
+                      "path":  "sources/tools/harness/request_template.md",
+                      "sha256":  "141F636891C5AEFE0CCE6F31C00B5DFAE12E41E7CB1EEDB2E10CFC47C9662F5A"
+                  },
+                  {
+                      "path":  "sources/tools/harness/run_checks.ps1",
+                      "sha256":  "61778DAFD1024FE34EFBABEE78F28367097D943241571A33B2BFEBABADB43C0E"
+                  },
+                  {
+                      "path":  "sources/tools/harness/verdict.schema.json",
+                      "sha256":  "84F9C6F1C05CE843EF1F3321D9E270FFD071B6432488C07EF882433709B3A62D"
+                  },
+                  {
+                      "path":  "sources/tools/measurement_tests/main.cpp",
+                      "sha256":  "DF874511F5616D14600299024B6A875198E949BA3EF570A4DAB44D9E5606CFA3"
+                  },
+                  {
+                      "path":  "sources/tools/measurement_tests/p0_tests.cpp",
+                      "sha256":  "EED4CBED3D613D347D3266C6673A1137D53C77EA1047B83297222008601AF122"
+                  },
+                  {
+                      "path":  "sources/tools/measurement_tests/read_guard_tests.cpp",
+                      "sha256":  "656107C06FC5D39CD5AFD88A22E376A200604C1D4AAB03B509C0EED93E930F58"
+                  },
+                  {
+                      "path":  "sources/tools/recording_tests/RecordingTests.kt",
+                      "sha256":  "3E2AD2AD33D907FD2B5A485BE85743CAFD43F31248343A1F027F2C9A6EFBA74E"
+                  }
+              ]
+}

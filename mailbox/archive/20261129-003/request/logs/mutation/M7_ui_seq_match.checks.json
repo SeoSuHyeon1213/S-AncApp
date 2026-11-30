@@ -1,0 +1,36 @@
+{
+    "created_at":  "2026-11-29T22:29:18+09:00",
+    "commit":  "f345a54ad3c2121e21f6815752605ab211fbd423",
+    "uncommitted_paths":  22,
+    "fingerprint_start":  "49054B57E0CE6364DD061E547477DF8F6C5B6AE756DAC189653FB31568845179",
+    "fingerprint_end":  "49054B57E0CE6364DD061E547477DF8F6C5B6AE756DAC189653FB31568845179",
+    "required":  [
+                     "jvm_recording_tests"
+                 ],
+    "overall":  "fail",
+    "overall_reasons":  [
+                            "jvm_recording_tests fail"
+                        ],
+    "checks":  [
+                   {
+                       "name":  "jvm_recording_tests",
+                       "status":  "fail",
+                       "exit_code":  1,
+                       "passed":  5,
+                       "failed":  0,
+                       "seconds":  7.3,
+                       "log":  "jvm_recording_tests.log",
+                       "note":  "JVM only; Android file picker needs device test"
+                   },
+                   {
+                       "name":  "apk_debug_build",
+                       "status":  "skipped",
+                       "exit_code":  null,
+                       "passed":  0,
+                       "failed":  0,
+                       "seconds":  0,
+                       "log":  null,
+                       "note":  "not requested (use -Apk)"
+                   }
+               ]
+}
