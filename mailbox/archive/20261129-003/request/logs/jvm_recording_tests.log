@@ -1,0 +1,31 @@
+PASS: one-second interval has no duplicates or early samples
+PASS: delayed polling skips absent samples instead of fabricating catch-up rows
+PASS: 30-second interval obeys elapsed monotonic time
+PASS: zero interval rejected
+PASS: reject of the latest request reverts the UI to the native active mode
+PASS: stale reject of an older request is logged but never overrides a newer request
+PASS: no new reject, no revert even when the old reject sequence matches
+PASS: missing request sequence never matches
+PASS: revert target follows the native active mode, S-path ID when unknown
+PASS: revoke and quality rejects show distinct reasons
+PASS: every AudioMetrics field is present exactly once
+PASS: context and metric headers have 105 unique columns
+PASS: unsupported Kotlin diagnostics are blank, not false zeroes
+PASS: Korean text, commas, quotes and multiline reasons survive CSV round trip
+PASS: numeric decimal format is independent of phone locale
+PASS: malformed row width rejected
+PASS: finished test exports without error
+PASS: UTF-8 BOM supports Korean spreadsheet opening
+PASS: 300 snapshots plus start/event/stop retain every row and column in order
+PASS: final stop reason is flushed after all prior records
+PASS: completed row count and writer state agree
+PASS: save-provider errors are returned for retry
+PASS: failed export never destroys the internal original
+PASS: export only accepts a retained session filename
+PASS: shutdown drains final rows and closes files
+PASS: same-time second test preserves earlier test instead of overwriting it
+PASS: successful recording reports no hidden write errors
+PASS: app restart discovers previous session files
+PASS: retained file can be exported after recorder restart
+PASS: recording filesystem failure is surfaced instead of silently losing a test
+All 30 recording tests passed.

@@ -50,6 +50,7 @@ enum MetricIndex : int {
     kMReadFallback, kMQueryMismatches, kMLastAvailable, kMLastReadFrames,
     kMLastGapReason, kMLastGapSeconds, kMLastReadError,
     kMControlState, kMFaultReason, kMFaultSeconds, kMFaultMu, kMFaultGain, kMFaultInputDb, kMFaultOutput, kMFaultNorm, kMNonfiniteCount, kMOutputLimitCount, kMNormLimitCount, kMClippedFrames, kMFaultClippedFrames, kMControlSeconds,
+    kMModeRejects, kMModeRejectReason, kMModeRejectSeq, kMActiveMode, kMModeHolding,
     kMetricCount
 };
 

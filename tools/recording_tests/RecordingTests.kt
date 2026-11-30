@@ -1,6 +1,8 @@
 package com.anclab.app.recording
 
+import com.anclab.app.audio.AncMode
 import com.anclab.app.audio.AudioMetrics
+import com.anclab.app.audio.ModeRejectPolicy
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.lang.reflect.Modifier
@@ -47,9 +49,29 @@ fun main() {
     verify(!slow.due(29999) && slow.due(30000) && !slow.due(30001), "30-second interval obeys elapsed monotonic time")
     verify(runCatching { RecordingInterval(0, 0) }.isFailure, "zero interval rejected")
 
+    // Native FB/FF reject notices are tied to the request sequence number.
+    val before = AudioMetrics(modeRejects = 1, modeRejectSeq = 4, activeMode = 5)
+    val rejectedLatest = AudioMetrics(modeRejects = 2, modeRejectSeq = 7, modeRejectReason = 2, activeMode = 5)
+    verify(ModeRejectPolicy.rejectsLatest(before, rejectedLatest, 7) &&
+        ModeRejectPolicy.modeAfterReject(rejectedLatest) == AncMode.SECONDARY_PATH_ID,
+        "reject of the latest request reverts the UI to the native active mode")
+    verify(ModeRejectPolicy.newReject(before, rejectedLatest) && !ModeRejectPolicy.rejectsLatest(before, rejectedLatest, 8),
+        "stale reject of an older request is logged but never overrides a newer request")
+    verify(!ModeRejectPolicy.rejectsLatest(before, before.copy(), 4) && !ModeRejectPolicy.newReject(before, before.copy()),
+        "no new reject, no revert even when the old reject sequence matches")
+    verify(!ModeRejectPolicy.rejectsLatest(AudioMetrics(), AudioMetrics(modeRejects = 1), 0),
+        "missing request sequence never matches")
+    verify(ModeRejectPolicy.modeAfterReject(AudioMetrics(activeMode = -1)) == AncMode.SECONDARY_PATH_ID &&
+        ModeRejectPolicy.modeAfterReject(AudioMetrics(activeMode = 1)) == AncMode.MONITOR,
+        "revert target follows the native active mode, S-path ID when unknown")
+    verify(ModeRejectPolicy.message(2) != ModeRejectPolicy.message(1), "revoke and quality rejects show distinct reasons")
+    val holdArray = FloatArray(AudioMetrics.COUNT).also { it[74] = 1f; it[73] = 5f }
+    verify(AudioMetrics.fromArray(holdArray).modeHolding && AudioMetrics.fromArray(holdArray).activeMode == 5 &&
+        !AudioMetrics.fromArray(FloatArray(AudioMetrics.COUNT)).modeHolding, "native hold flag maps from index 74")
+
     val metricFields = AudioMetrics::class.java.declaredFields.filter { !Modifier.isStatic(it.modifiers) }.map { it.name }.toSet()
-    verify(MetricCsv.columns.toSet() == metricFields && MetricCsv.columns.size == 70, "every AudioMetrics field is present exactly once")
-    verify(TestCsv.columns.size == 101 && TestCsv.columns.distinct().size == 101, "context and metric headers have 101 unique columns")
+    verify(MetricCsv.columns.toSet() == metricFields && MetricCsv.columns.size == 75, "every AudioMetrics field is present exactly once")
+    verify(TestCsv.columns.size == 106 && TestCsv.columns.distinct().size == 106, "context and metric headers have 106 unique columns")
     val kotlin = MetricCsv.values(AudioMetrics(), false)
     verify(kotlin.count { it != null } == 6 && kotlin[MetricCsv.columns.indexOf("faultReason")] == null,
         "unsupported Kotlin diagnostics are blank, not false zeroes")
@@ -74,7 +96,7 @@ fun main() {
     await(done)
     val rows = parse(exported.toString("UTF-8").removePrefix("\uFEFF"))
     verify(exported.toByteArray().take(3) == listOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()), "UTF-8 BOM supports Korean spreadsheet opening")
-    verify(rows.size == 304 && rows.all { it.size == 101 }, "300 snapshots plus start/event/stop retain every row and column in order")
+    verify(rows.size == 304 && rows.all { it.size == 106 }, "300 snapshots plus start/event/stop retain every row and column in order")
     verify(rows[1][2] == "start" && rows.last()[2] == "stop" && rows.last()[6] == "background_stop", "final stop reason is flushed after all prior records")
     verify(states.last().rows == 303L && !states.last().active, "completed row count and writer state agree")
     val preserved = File(directory, first).readBytes()

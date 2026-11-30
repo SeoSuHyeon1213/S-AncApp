@@ -1,0 +1,11 @@
+APK: D:\AncApp\app\build\outputs\apk\debug\app-debug.apk
+SHA-256: 53F190D3C2796EDE1570F1E428275F9D5656BF64B7588531DD04E12411DB7396
+zipalign -c -P 16 4 exit=0
+lib/arm64-v8a/libandroidx.graphics.path.so LOAD align=[0x4000,0x4000,0x4000] PASS
+lib/arm64-v8a/libc++_shared.so LOAD align=[0x4000,0x4000,0x4000,0x4000] PASS
+lib/arm64-v8a/liboboe.so LOAD align=[0x4000,0x4000,0x4000] PASS
+lib/x86_64/libandroidx.graphics.path.so LOAD align=[0x4000,0x4000,0x4000] PASS
+lib/x86_64/libc++_shared.so LOAD align=[0x4000,0x4000,0x4000,0x4000] PASS
+lib/x86_64/liboboe.so LOAD align=[0x4000,0x4000,0x4000] PASS
+lib/arm64-v8a/libancengine.so LOAD align=[0x4000,0x4000,0x4000] PASS
+lib/x86_64/libancengine.so LOAD align=[0x4000,0x4000,0x4000] PASS

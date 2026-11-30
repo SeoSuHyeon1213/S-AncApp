@@ -90,20 +90,33 @@ public:
     float weightNorm() const;
     /** 식별 잔차 / 오차 전력 비 (작을수록 모델이 정확). */
     float idResidualRatio() const { return idResidualPow_ / (idErrorPow_ + 1e-12f); }
+    /** 검증된 ŝ 가 있는가 (품질 기준 통과 후 kConfirmSeconds 동안 유지된 모델). */
     bool hasSecondaryPath() const { return hasSecPath_; }
+    /** 검증 모델은 있지만 지금 식별 품질이 기준 미달 (라이브 ŝ 는 신뢰 불가). */
+    bool qualityFailing() const { return hasSecPath_ && idBadFrames_ > 0; }
+    /** 제어(FB/FF) 진입 시 호출: 라이브 ŝ 대신 마지막 검증 모델을 사용. */
+    void useVerifiedPath();
     float identificationSeconds() const { return static_cast<float>(idFrames_) / idSampleRate_; }
     int identificationState() const {
         return hasSecPath_ ? 2 : idFrames_ == 0 ? 0 : identificationSeconds() >= 10.f ? 3 : 1;
     }
     int controlTaps() const { return static_cast<int>(w_.size()); }
     int secondaryTaps() const { return static_cast<int>(s_.size()); }
+    /** 현재 사용 중인 ŝ (식별 중에는 라이브, 제어 중에는 검증 모델의 복사본). */
     const std::vector<float>& secondaryPath() const { return s_; }
+    const std::vector<float>& verifiedPath() const { return verified_; }
+    /** 비유한 입력·잔차·전력 오버플로로 식별을 처음부터 다시 시작한 횟수 (진단·테스트용). */
+    int64_t nonFiniteResets() const { return nonFiniteResets_; }
 
 private:
+    friend struct FxLmsTestAccess;  // 회귀 테스트 전용 (tools/measurement_tests), 앱 코드에서는 정의하지 않음
+
     void pushOutput(float u);
 
     std::vector<float> w_;   // 제어 필터, L 탭
     std::vector<float> s_;   // 2차 경로 추정치, M 탭
+    std::vector<float> verified_;   // 마지막 검증 ŝ
+    std::vector<float> candidate_;  // 검증 대기 중인 ŝ 복사본
     History x_;              // 참조 x, L, 최신 = x(n)
     History xs_;             // 필터링용 참조, M, 최신 = x(n-1)
     History xf_;             // filtered-x x', L
@@ -116,8 +129,11 @@ private:
     float idResidualPow_ = 0.f;
     float idErrorPow_ = 0.f;
     bool hasSecPath_ = false;
+    bool hasCandidate_ = false;
     float idSampleRate_ = 12000.f;
-    int64_t idFrames_ = 0, idGoodFrames_ = 0;
+    float candResidualPow_ = 0.f;   // 후보 ŝ 자체의 잔차 전력 (검증 대기 중에만 갱신)
+    int64_t idFrames_ = 0, idGoodFrames_ = 0, idBadFrames_ = 0, candidateFrames_ = 0;
+    int64_t nonFiniteResets_ = 0;
 };
 
 }  // namespace anc

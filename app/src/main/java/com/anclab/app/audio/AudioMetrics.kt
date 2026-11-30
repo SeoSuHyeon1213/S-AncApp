@@ -53,7 +53,7 @@ data class AudioMetrics(
     val inputCushion: Int = 0,
     val primingFrames: Long = 0,
     val bufferPriming: Boolean = true,
-    /** 0 미식별, 1 식별 중, 2 준비됨, 3 품질 부족, 4 재식별 필요, 5 입력 안정화 */
+    /** 0 미식별, 1 식별 중, 2 준비됨, 3 품질 부족, 4 재식별 필요, 5 입력 안정화, 6 품질 저하(검증 모델 보관) */
     val secondaryState: Int = 0,
     val identificationSeconds: Float = 0f,
     val recoveryMs: Float = 0f,
@@ -79,10 +79,19 @@ data class AudioMetrics(
     val clippedFrames: Float = 0f,
     val faultClippedFrames: Float = 0f,
     val controlSeconds: Float = 0f,
+    /** 네이티브가 거절한 FB/FF 요청 누적 수와 마지막 사유 (0 없음, 1 식별 품질 미달·상태 6, 2 검증 모델 해제·재식별 필요). */
+    val modeRejects: Int = 0,
+    val modeRejectReason: Int = 0,
+    /** 마지막으로 거절된 요청 번호(NativeAudioEngine.setMode 반환값, 0 없음). */
+    val modeRejectSeq: Int = 0,
+    /** 오디오 스레드가 실제로 실행 중인 모드 id (-1 시작 전). */
+    val activeMode: Int = -1,
+    /** FB/FF 요청이 식별 품질 회복을 기다리는 중(최대 1초, 이후 거절). */
+    val modeHolding: Boolean = false,
 
 ) {
     companion object {
-        const val COUNT = 70
+        const val COUNT = 75
 
         fun fromArray(a: FloatArray): AudioMetrics {
             require(a.size >= COUNT)
@@ -157,6 +166,11 @@ data class AudioMetrics(
                 clippedFrames = a[67],
                 faultClippedFrames = a[68],
                 controlSeconds = a[69],
+                modeRejects = a[70].toInt(),
+                modeRejectReason = a[71].toInt(),
+                modeRejectSeq = a[72].toInt(),
+                activeMode = a[73].toInt(),
+                modeHolding = a[74] > 0.5f,
 
             )
         }
@@ -185,4 +199,29 @@ object ParamId {
     const val LEAKAGE = 6
     const val PROBE_LEVEL = 7
     const val ID_MU = 8
+}
+
+/**
+ * 네이티브 FB/FF 전환 거절 통지 해석. 거절 통지는 요청 번호(modeRejectSeq)로 특정 요청에 묶인다.
+ * UI가 마지막으로 보낸 요청이 거절된 경우에만 UI 모드를 되돌린다. 더 새 요청이 있으면 그 요청이
+ * 네이티브에서 따로 처리되므로 오래된 거절 통지로 덮어쓰지 않는다. 되돌릴 때 setMode를 다시
+ * 보내지 않는다(엔진은 이미 기존 모드를 유지 중이며, 재요청은 enterMode로 모델을 초기화할 수 있다).
+ */
+object ModeRejectPolicy {
+    /** 이번 폴링 사이에 새 거절이 있었는지(진단 이벤트 기록용, 요청 번호와 무관). */
+    fun newReject(previous: AudioMetrics, current: AudioMetrics): Boolean =
+        current.modeRejects > previous.modeRejects
+
+    /** 새 거절이 UI의 마지막 요청(latestRequestSeq)에 대한 것인지. */
+    fun rejectsLatest(previous: AudioMetrics, current: AudioMetrics, latestRequestSeq: Int): Boolean =
+        newReject(previous, current) && latestRequestSeq > 0 && current.modeRejectSeq == latestRequestSeq
+
+    /** 거절 뒤 UI가 표시할 모드: 네이티브가 실제로 실행 중인 모드, 알 수 없으면 S-path ID. */
+    fun modeAfterReject(current: AudioMetrics): AncMode =
+        AncMode.entries.firstOrNull { it.id == current.activeMode } ?: AncMode.SECONDARY_PATH_ID
+
+    fun message(reason: Int): String = when (reason) {
+        2 -> "ANC 전환 보류: 검증된 경로 모델이 해제되어 재식별이 필요합니다. S-path ID를 계속합니다. '준비됨'으로 돌아오면 다시 전환하세요."
+        else -> "ANC 전환 보류: 1초 동안 식별 품질이 회복되지 않았습니다. S-path ID를 계속합니다. '준비됨'으로 돌아오면 다시 전환하세요."
+    }
 }

@@ -1,0 +1,9 @@
+PASS: one-second interval has no duplicates or early samples
+PASS: delayed polling skips absent samples instead of fabricating catch-up rows
+PASS: 30-second interval obeys elapsed monotonic time
+PASS: zero interval rejected
+PASS: reject of the latest request reverts the UI to the native active mode
+Exception in thread "main" java.lang.IllegalStateException: stale reject of an older request is logged but never overrides a newer request
+	at com.anclab.app.recording.RecordingTestsKt.verify(RecordingTests.kt:17)
+	at com.anclab.app.recording.RecordingTestsKt.main(RecordingTests.kt:58)
+	at com.anclab.app.recording.RecordingTestsKt.main(RecordingTests.kt)

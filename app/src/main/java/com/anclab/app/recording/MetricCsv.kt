@@ -75,6 +75,11 @@ object MetricCsv {
         "clippedFrames",
         "faultClippedFrames",
         "controlSeconds",
+        "modeRejects",
+        "modeRejectReason",
+        "modeRejectSeq",
+        "activeMode",
+        "modeHolding",
     )
     fun values(m: AudioMetrics, native: Boolean): List<Any?> {
         val all: List<Any?> = with(m) { listOf(
@@ -148,6 +153,11 @@ object MetricCsv {
             clippedFrames,
             faultClippedFrames,
             controlSeconds,
+            modeRejects,
+            modeRejectReason,
+            modeRejectSeq,
+            activeMode,
+            modeHolding,
         ) }
         if (native) return all
         val supported = setOf("running", "sampleRate", "bufferSize", "inputChannels", "inputRmsDb", "outputRmsDb")

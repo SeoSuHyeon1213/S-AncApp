@@ -274,6 +274,13 @@ private fun EngineModeCard(state: AncUiState, vm: AncViewModel) {
             }
         }
         Text(state.mode.description, style = MaterialTheme.typography.bodyMedium)
+        if (state.metrics.modeHolding) {
+            Warning("ANC 전환 대기 중: 식별 품질 회복을 기다립니다(최대 1초). 그동안 S-path ID를 계속합니다.")
+        }
+        // 발산 보호로 멈춘 뒤에도 모드 버튼은 FB/FF로 남는다. 경로 모델이 지워진 이유를 따로 알린다.
+        if (state.metrics.controlState == 3f) {
+            Warning("발산이 감지되어 제어를 멈추고 경로 모델을 지웠습니다(무음 고정). S-path ID로 다시 식별한 뒤 전환하세요.")
+        }
         when (state.metrics.requirement) {
             1 -> Warning("이 모드는 2채널 입력(참조 + 오차 마이크)이 필요합니다. 출력은 무음입니다.")
             2 -> Warning("S-path 품질이 부족하거나 무효화됐습니다. S-path ID에서 준비됨을 확인하세요. ANC 출력은 무음입니다.")
@@ -478,8 +485,15 @@ private fun MetricsCard(state: AncUiState) {
                 3 -> "품질 부족 · 배치/신호 확인"
                 4 -> "재식별 필요"
                 5 -> "입력 안정화 중"
+                6 -> "품질 저하 · 검증 모델 보관 중"
                 else -> "미식별"
             })
+            if (m.modeRejects > 0) MetricRow("ANC 전환 보류 (네이티브)", "${m.modeRejects}회 · " +
+                when (m.modeRejectReason) {
+                    1 -> "식별 품질 미달"
+                    2 -> "검증 모델 해제(재식별 필요)"
+                    else -> "사유 ${m.modeRejectReason}"
+                })
             MetricRow("입력 누락 (0 채움)", "${m.missingFrames} frames · ${fmt(m.missingPercent, 4)}%")
             MetricRow("입력 폐기 (지연 조절)", "${m.discardedFrames} frames / ${m.discardEvents}회")
             MetricRow("시작 시 입력 비움", "${m.startupDiscarded} frames")

@@ -1,0 +1,36 @@
+{
+    "created_at":  "2026-11-29T22:15:45+09:00",
+    "commit":  "f345a54ad3c2121e21f6815752605ab211fbd423",
+    "uncommitted_paths":  20,
+    "fingerprint_start":  "B6A6ED58D5D3865114D2241BE5C152A07D65B92891A5CEFFB340E47F79AA95E2",
+    "fingerprint_end":  "B6A6ED58D5D3865114D2241BE5C152A07D65B92891A5CEFFB340E47F79AA95E2",
+    "required":  [
+                     "cpp_measurement_tests"
+                 ],
+    "overall":  "fail",
+    "overall_reasons":  [
+                            "cpp_measurement_tests fail"
+                        ],
+    "checks":  [
+                   {
+                       "name":  "cpp_measurement_tests",
+                       "status":  "fail",
+                       "exit_code":  1,
+                       "passed":  54,
+                       "failed":  1,
+                       "seconds":  6.1,
+                       "log":  "cpp_measurement_tests.log",
+                       "note":  "synthetic-signal tests; not an acoustic test"
+                   },
+                   {
+                       "name":  "apk_debug_build",
+                       "status":  "skipped",
+                       "exit_code":  null,
+                       "passed":  0,
+                       "failed":  0,
+                       "seconds":  0,
+                       "log":  null,
+                       "note":  "not requested (use -Apk)"
+                   }
+               ]
+}

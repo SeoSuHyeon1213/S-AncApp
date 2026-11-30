@@ -19,6 +19,7 @@ import com.anclab.app.audio.AudioDevices
 import com.anclab.app.audio.AudioLoop
 import com.anclab.app.audio.AudioMetrics
 import com.anclab.app.audio.DeviceItem
+import com.anclab.app.audio.ModeRejectPolicy
 import com.anclab.app.audio.NativeAudioEngine
 import com.anclab.app.audio.ParamId
 import kotlinx.coroutines.Job
@@ -72,6 +73,8 @@ class AncViewModel(app: Application) : AndroidViewModel(app) {
     private val audioManager = app.getSystemService(AudioManager::class.java)
     private val kotlinLoop = AudioLoop()
     private var nativeActive = false
+    /** 마지막 NativeAudioEngine.setMode 요청 번호. 거절 통지가 이 요청에 대한 것인지 가리는 데 쓴다. */
+    private var lastModeSeq = 0
     private var pollJob: Job? = null
 
     private val _state = MutableStateFlow(
@@ -147,7 +150,8 @@ class AncViewModel(app: Application) : AndroidViewModel(app) {
         val output = sessionOutput
         val p = s.settings
         val context: List<Any?> = listOf(
-            1, name.removeSuffix(".csv"), type, TestCsv.utc(System.currentTimeMillis()),
+            // schemaVersion 3: modeHolding 열 추가 (측정값 75개, 106열). 2: modeRejects, modeRejectReason, modeRejectSeq, activeMode (74개, 105열)
+            3, name.removeSuffix(".csv"), type, TestCsv.utc(System.currentTimeMillis()),
             now - recordingStartMs, (now - metricTimeMs).coerceAtLeast(0), detail,
             version, "${Build.MANUFACTURER} ${Build.MODEL}", Build.VERSION.SDK_INT, ZoneId.systemDefault().id,
             s.recordingIntervalSeconds, s.engine.name, s.mode.name,
@@ -209,17 +213,21 @@ class AncViewModel(app: Application) : AndroidViewModel(app) {
     fun selectMode(mode: AncMode) {
         val s = _state.value
         if (mode.nativeOnly && s.engine == EngineType.KOTLIN) return
-        if ((mode == AncMode.FXLMS_FEEDBACK || mode == AncMode.FXLMS_FEEDFORWARD) &&
-            (!s.running || s.metrics.secondaryState != 2)
-        ) {
+        val control = mode == AncMode.FXLMS_FEEDBACK || mode == AncMode.FXLMS_FEEDFORWARD
+        // 상태 6(품질 잠시 미달, 검증 모델 보관 중)에서도 요청을 보낸다. 네이티브가 품질 회복을
+        // 최대 1초 기다렸다가 진입하거나, 회복되지 않으면 거절한다(화면 터치 순간의 짧은 미달 대응).
+        if (control && (!s.running || (s.metrics.secondaryState != 2 && s.metrics.secondaryState != 6))) {
             showMessage("S-path ID에서 '준비됨'을 확인한 뒤 중지하지 않고 ANC 모드로 전환하세요.")
             return
+        }
+        if (control && s.metrics.secondaryState == 6) {
+            showMessage("식별 품질이 잠시 기준 미달입니다. 회복되면 바로 전환합니다(최대 1초 대기).")
         }
         if (s.running && mode != s.mode) record("mode_request", "${s.mode.name} -> ${mode.name}")
         _state.update { it.copy(mode = mode) }
         if (s.running) {
             when (s.engine) {
-                EngineType.OBOE -> NativeAudioEngine.setMode(mode)
+                EngineType.OBOE -> lastModeSeq = NativeAudioEngine.setMode(mode)
                 EngineType.KOTLIN -> kotlinLoop.invert = mode == AncMode.INVERT
             }
         }
@@ -278,7 +286,7 @@ class AncViewModel(app: Application) : AndroidViewModel(app) {
             }
             EngineType.OBOE -> {
                 pushSettings(s.settings)
-                NativeAudioEngine.setMode(s.mode)
+                lastModeSeq = NativeAudioEngine.setMode(s.mode)
                 val code = NativeAudioEngine.start(
                     inputDeviceId = input?.id ?: 0,
                     outputDeviceId = output.id,
@@ -357,7 +365,17 @@ class AncViewModel(app: Application) : AndroidViewModel(app) {
                 val m = readMetrics(engine)
                 metricTimeMs = SystemClock.elapsedRealtime()
                 _state.update { it.copy(metrics = m) }
+                // 네이티브가 FB/FF 요청을 거절함(UI가 '준비됨'을 읽은 뒤 처리 시점에 품질 미달 또는 모델 해제).
+                // 거절 통지가 UI의 마지막 요청에 대한 것일 때만 UI 모드를 네이티브 실행 모드로 맞춘다.
+                // 더 새 요청이 있으면 네이티브가 그 요청을 따로 처리하므로 건드리지 않는다. setMode는 다시 보내지 않는다.
+                val rejected = engine == EngineType.OBOE && ModeRejectPolicy.newReject(previous, m)
+                if (engine == EngineType.OBOE && ModeRejectPolicy.rejectsLatest(previous, m, lastModeSeq)) {
+                    _state.update { it.copy(mode = ModeRejectPolicy.modeAfterReject(m)) }
+                    showMessage(ModeRejectPolicy.message(m.modeRejectReason))
+                }
                 val events = buildList {
+                    if (rejected) add("mode_rejected")
+                    if (engine == EngineType.OBOE && m.modeHolding != previous.modeHolding) add("mode_holding")
                     if (m.divergences != previous.divergences) add("divergence")
                     if (m.controlState != previous.controlState) add("control_state")
                     if (m.secondaryState != previous.secondaryState) add("s_path_state")

@@ -1,0 +1,39 @@
+{
+    "job":  "20261129-001",
+    "ready_at":  "2026-11-29T21:53:13+09:00",
+    "from":  "claude",
+    "files":  [
+                  {
+                      "path":  "changes.diff",
+                      "sha256":  "1692A5ED79F7BF642E03DFDEB4D06F2154B14DF943DF2A488EB13AB0F985FA90"
+                  },
+                  {
+                      "path":  "checks.json",
+                      "sha256":  "4A72BB00EC20CBD5967C67188855CC160D7077136163D263766907D4CF5CB26A"
+                  },
+                  {
+                      "path":  "request.md",
+                      "sha256":  "CBBE6FED884D5244F2871A2550D8805E8C6E1162AA4B6AB77E6E885EFCDFFD59"
+                  },
+                  {
+                      "path":  "logs/cpp_measurement_tests.log",
+                      "sha256":  "71881E34A91300F1EE18577CB3729D36044CE0A6FAA3E3F11FBEFBD0B1601016"
+                  },
+                  {
+                      "path":  "logs/jvm_recording_tests.log",
+                      "sha256":  "E25D82F68D789EDA7294AB37ABF61D21CE357BCF6FEB2E294603B8AD6A6ACB41"
+                  },
+                  {
+                      "path":  "logs/fxlms_sim.log",
+                      "sha256":  "9A757185FE14FA77073B2AFFB828143B761C4699C9E471015CF324329F7AA908"
+                  },
+                  {
+                      "path":  "logs/apk_debug_build.log",
+                      "sha256":  "4F42E48798294CF53DACF31C70CCB0F33DB087D1180D18EDC773056BA5D128F8"
+                  },
+                  {
+                      "path":  "logs/apk_alignment.log",
+                      "sha256":  "360E8581365F13200DDBE331C8DE017046BD60D38409A79892E7D776CFB54BBA"
+                  }
+              ]
+}

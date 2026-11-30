@@ -1,0 +1,12 @@
+{
+    "job":  "20261129-004",
+    "verdict":  "approve",
+    "reviewer":  "codex-cli",
+    "model":  "gpt-6-sol",
+    "started_at":  "2026-11-29T23:08:24+09:00",
+    "finished_at":  "2026-11-29T23:10:27+09:00",
+    "files":  [
+                  "review.md",
+                  "verdict.json"
+              ]
+}

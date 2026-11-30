@@ -11,7 +11,8 @@ object NativeAudioEngine {
         nativeStart(inputDeviceId, outputDeviceId, inputChannels)
 
     fun stop() = nativeStop()
-    fun setMode(mode: AncMode) = nativeSetMode(mode.id)
+    /** @return 요청 번호. 네이티브가 이 요청을 거절하면 AudioMetrics.modeRejectSeq 가 같은 번호가 된다. */
+    fun setMode(mode: AncMode): Int = nativeSetMode(mode.id)
     fun setParam(id: Int, value: Float) = nativeSetParam(id, value)
     fun resetAdaptive() = nativeResetAdaptive()
     fun resultText(code: Int): String = nativeResultText(code)
@@ -26,7 +27,7 @@ object NativeAudioEngine {
 
     private external fun nativeStart(inputDeviceId: Int, outputDeviceId: Int, inputChannels: Int): Int
     private external fun nativeStop()
-    private external fun nativeSetMode(mode: Int)
+    private external fun nativeSetMode(mode: Int): Int
     private external fun nativeSetParam(id: Int, value: Float)
     private external fun nativeResetAdaptive()
     private external fun nativeGetMetrics(out: FloatArray)
