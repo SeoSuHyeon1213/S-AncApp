@@ -1,0 +1,84 @@
+{
+    "job":  "20261208-002",
+    "ready_at":  "2026-12-08T16:26:44+09:00",
+    "from":  "claude",
+    "fingerprint":  "FDE40DC92F3F03F8BA6A9DF10821E40C52BFEBEC01E10592768FBDBEC0B04C2B",
+    "files":  [
+                  {
+                      "path":  "changes.diff",
+                      "sha256":  "3AE3561318C3632AE67A34DF93CCAEF6B23614E1F17BD77078B39A6CC440EB86"
+                  },
+                  {
+                      "path":  "checks.json",
+                      "sha256":  "50DC2ABCF044948695B9A4206BD645E9BCFA6538F6B82C483D4A3593284A4D77"
+                  },
+                  {
+                      "path":  "fingerprint.json",
+                      "sha256":  "24FF5E43C78BABF5B7462F36F822A88046DA664A583E79D7A0C27AFB48AC5419"
+                  },
+                  {
+                      "path":  "request.md",
+                      "sha256":  "506EE521158842F0E2A6969508E72515F7773D7248F24330C0C5857C14DF91AA"
+                  },
+                  {
+                      "path":  "data/20261208-001.response.md",
+                      "sha256":  "513047A3C20CBC2B1532CB5F8CAFD702F56B91823AEBC6935845E728678BFC13"
+                  },
+                  {
+                      "path":  "data/ANC_Lab_20261207_213310_957_7090e9d5.csv",
+                      "sha256":  "899CF744048084699A733CAFEE47C1DA1B83E8752A55311D91D71411CA2D389B"
+                  },
+                  {
+                      "path":  "data/ANC_Lab_20261207_214000_661_2e7fdb78.csv",
+                      "sha256":  "BC7A881803C0206BFEB8C1E7033C121DD1CE0EED6768597B3F9BD0254BE5B543"
+                  },
+                  {
+                      "path":  "data/fxlms_sim_manual2.log",
+                      "sha256":  "BA03AD348D3988FBC3DF7D18881C9531EA2409E7DA9C695FA2E3C96407902A0B"
+                  },
+                  {
+                      "path":  "data/run3.txt",
+                      "sha256":  "117E8EAB5645933C90FF1F6E9100F65EA2718B2600794DBE2265DE5729AF3F70"
+                  },
+                  {
+                      "path":  "data/run4.txt",
+                      "sha256":  "218919CE2313C1757EA9E52E01D3C517C567005E9FB36AF03895F778F71D0270"
+                  },
+                  {
+                      "path":  "logs/cpp_measurement_tests.log",
+                      "sha256":  "D37DF6873D2E049FCD51E8491D40AC0C20CF06AC898BF801BDFB6AA473738810"
+                  },
+                  {
+                      "path":  "logs/jvm_recording_tests.log",
+                      "sha256":  "4A7116F3DD601104B5C7F882C07B5A6BF079D75058381C728884BC1BAFF8178E"
+                  },
+                  {
+                      "path":  "sources/CHECKLIST.md",
+                      "sha256":  "D47C0DB089BA68C1092EA93BF45B276BE5279F1D9D3C18512B9837D4240BB512"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/AdaptiveFilter.cpp",
+                      "sha256":  "A615579058833816122EF5B973C48224F29505185C352C4F6309C0E8D8ACD54D"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/AdaptiveFilter.h",
+                      "sha256":  "5F2157B4837179E2A60209F78F706CF41385F296D9610F6DDA1911E2AC83BCCF"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/AncProcessor.cpp",
+                      "sha256":  "2DE2B183D36C01F54EF045AB97980E420C29E879E199D3DAD1483197CA97D7ED"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/AncProcessor.h",
+                      "sha256":  "CD1D831C9DCD2A2DC25C1473F4C6BC6640AC3B9FE5E0275ADABF487DCD54F80E"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/ControlGuard.h",
+                      "sha256":  "45AFD852668EC98CFE2A90F9B1825E2B7B93322ECCB925BEEABC6D8F30A4D8EF"
+                  },
+                  {
+                      "path":  "sources/tools/fb_study/fb_clip_study.cpp",
+                      "sha256":  "D072DC13A0C1A2B4A1F1BE309F9864F9DDEF6DAD8BBC3544C152195985C7C4D5"
+                  }
+              ]
+}

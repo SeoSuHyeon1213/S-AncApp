@@ -1,0 +1,88 @@
+{
+    "job":  "20261208-003",
+    "ready_at":  "2026-12-08T16:45:09+09:00",
+    "from":  "claude",
+    "fingerprint":  "1079CD30497B12645DA3B2216EBF0866D37E6E8A9B78D456E2DB5D73EB265BE8",
+    "files":  [
+                  {
+                      "path":  "changes.diff",
+                      "sha256":  "08936499599B1980D03FB8047D3017EF8C67F132BA49BD1E75F701EEFCF0B4ED"
+                  },
+                  {
+                      "path":  "checks.json",
+                      "sha256":  "042C5988BFFD178592E0DBFF71F7786522B3C09BB5A49D182D57C6C9D1F62496"
+                  },
+                  {
+                      "path":  "fingerprint.json",
+                      "sha256":  "56C05A1AE58EA111D2C7B19FC227AB442ABEDC78E9BF3DD0D85C379E749AE171"
+                  },
+                  {
+                      "path":  "request.md",
+                      "sha256":  "0EB5EC3F1DD411459E06181700FB647FEC90573E6F03D2276257DAC7F67BDFC4"
+                  },
+                  {
+                      "path":  "data/20261208-001.response.md",
+                      "sha256":  "513047A3C20CBC2B1532CB5F8CAFD702F56B91823AEBC6935845E728678BFC13"
+                  },
+                  {
+                      "path":  "data/20261208-002.response.md",
+                      "sha256":  "57CDA97110AAE887E17784BDA6A31966E418A70138795748BCCC521B50AA8D8B"
+                  },
+                  {
+                      "path":  "data/ANC_Lab_20261207_213310_957_7090e9d5.csv",
+                      "sha256":  "899CF744048084699A733CAFEE47C1DA1B83E8752A55311D91D71411CA2D389B"
+                  },
+                  {
+                      "path":  "data/ANC_Lab_20261207_214000_661_2e7fdb78.csv",
+                      "sha256":  "BC7A881803C0206BFEB8C1E7033C121DD1CE0EED6768597B3F9BD0254BE5B543"
+                  },
+                  {
+                      "path":  "data/fxlms_sim_manual3.log",
+                      "sha256":  "EBF1B8DD463A5A5C5CC18E6771B40CCAD3BD09F80E088F9E53AF65F91D8D5D5C"
+                  },
+                  {
+                      "path":  "data/run4.txt",
+                      "sha256":  "218919CE2313C1757EA9E52E01D3C517C567005E9FB36AF03895F778F71D0270"
+                  },
+                  {
+                      "path":  "data/run5.txt",
+                      "sha256":  "F6BD0BA09E52BE12E6F06FAAE70977C3B680A2FFDEFB22CD81B7AE870FC0B208"
+                  },
+                  {
+                      "path":  "logs/cpp_measurement_tests.log",
+                      "sha256":  "D37DF6873D2E049FCD51E8491D40AC0C20CF06AC898BF801BDFB6AA473738810"
+                  },
+                  {
+                      "path":  "logs/jvm_recording_tests.log",
+                      "sha256":  "4A7116F3DD601104B5C7F882C07B5A6BF079D75058381C728884BC1BAFF8178E"
+                  },
+                  {
+                      "path":  "sources/CHECKLIST.md",
+                      "sha256":  "FA3F9D93BDD5F9BD29CFA3E8C4673106BA6AD1EE9C2E578E4E651C822A1C225E"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/AdaptiveFilter.cpp",
+                      "sha256":  "A615579058833816122EF5B973C48224F29505185C352C4F6309C0E8D8ACD54D"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/AdaptiveFilter.h",
+                      "sha256":  "5F2157B4837179E2A60209F78F706CF41385F296D9610F6DDA1911E2AC83BCCF"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/AncProcessor.cpp",
+                      "sha256":  "2DE2B183D36C01F54EF045AB97980E420C29E879E199D3DAD1483197CA97D7ED"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/AncProcessor.h",
+                      "sha256":  "CD1D831C9DCD2A2DC25C1473F4C6BC6640AC3B9FE5E0275ADABF487DCD54F80E"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/ControlGuard.h",
+                      "sha256":  "45AFD852668EC98CFE2A90F9B1825E2B7B93322ECCB925BEEABC6D8F30A4D8EF"
+                  },
+                  {
+                      "path":  "sources/tools/fb_study/fb_clip_study.cpp",
+                      "sha256":  "E47C18BFD39D21870C38EBD2E70559FCA6209CAC015C48920F22CAA719537F88"
+                  }
+              ]
+}
