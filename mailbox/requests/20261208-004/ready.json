@@ -1,0 +1,72 @@
+{
+    "job":  "20261208-004",
+    "ready_at":  "2026-12-08T17:02:39+09:00",
+    "from":  "claude",
+    "fingerprint":  "6A55EE5078F1B9FCC3749FF3FEC5D32980AD9E7B7B0CA500B72557E7103800A5",
+    "files":  [
+                  {
+                      "path":  "changes.diff",
+                      "sha256":  "D9F6BC22B56F18197D4385F2B1FBF223AB6A40503B33730A929A0A2D8A2481B7"
+                  },
+                  {
+                      "path":  "checks.json",
+                      "sha256":  "B4D9AACFAACC833A7B57F7BED19B874457DFE69F87899CA0FA26AC16CEBF44A2"
+                  },
+                  {
+                      "path":  "fingerprint.json",
+                      "sha256":  "9462395B3786C31B4CFFB8CF82D19C43091316E0B2C915CA8D417E08DD20FE42"
+                  },
+                  {
+                      "path":  "request.md",
+                      "sha256":  "A30D866F1C9CFBED4E2D4679F671BBF629EE178B261F2505B02AEECE5B0DE527"
+                  },
+                  {
+                      "path":  "data/20261208-002.response.md",
+                      "sha256":  "57CDA97110AAE887E17784BDA6A31966E418A70138795748BCCC521B50AA8D8B"
+                  },
+                  {
+                      "path":  "data/20261208-003.response.md",
+                      "sha256":  "76205833235E10828CF3AEED66E2590BC9A8C5E3D712B393F318B6D7F8B8E5D8"
+                  },
+                  {
+                      "path":  "data/ANC_Lab_20261207_213310_957_7090e9d5.csv",
+                      "sha256":  "899CF744048084699A733CAFEE47C1DA1B83E8752A55311D91D71411CA2D389B"
+                  },
+                  {
+                      "path":  "data/ANC_Lab_20261207_214000_661_2e7fdb78.csv",
+                      "sha256":  "BC7A881803C0206BFEB8C1E7033C121DD1CE0EED6768597B3F9BD0254BE5B543"
+                  },
+                  {
+                      "path":  "data/fxlms_sim_manual3.log",
+                      "sha256":  "EBF1B8DD463A5A5C5CC18E6771B40CCAD3BD09F80E088F9E53AF65F91D8D5D5C"
+                  },
+                  {
+                      "path":  "data/run5.txt",
+                      "sha256":  "F6BD0BA09E52BE12E6F06FAAE70977C3B680A2FFDEFB22CD81B7AE870FC0B208"
+                  },
+                  {
+                      "path":  "logs/cpp_measurement_tests.log",
+                      "sha256":  "D37DF6873D2E049FCD51E8491D40AC0C20CF06AC898BF801BDFB6AA473738810"
+                  },
+                  {
+                      "path":  "logs/jvm_recording_tests.log",
+                      "sha256":  "4A7116F3DD601104B5C7F882C07B5A6BF079D75058381C728884BC1BAFF8178E"
+                  },
+                  {
+                      "path":  "sources/CHECKLIST.md",
+                      "sha256":  "45F94A9FC9CC95EB48DB4E6BF3D4949B6C8C20CAC1F5F1021EECD4A61DC29F73"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/AncProcessor.cpp",
+                      "sha256":  "2DE2B183D36C01F54EF045AB97980E420C29E879E199D3DAD1483197CA97D7ED"
+                  },
+                  {
+                      "path":  "sources/app/src/main/cpp/ControlGuard.h",
+                      "sha256":  "45AFD852668EC98CFE2A90F9B1825E2B7B93322ECCB925BEEABC6D8F30A4D8EF"
+                  },
+                  {
+                      "path":  "sources/tools/fb_study/fb_clip_study.cpp",
+                      "sha256":  "E47C18BFD39D21870C38EBD2E70559FCA6209CAC015C48920F22CAA719537F88"
+                  }
+              ]
+}

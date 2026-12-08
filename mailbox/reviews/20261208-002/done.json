@@ -1,0 +1,10 @@
+{
+    "job":  "20261208-002",
+    "verdict":  "changes_requested",
+    "reviewer":  "codex",
+    "finished_at":  "2026-12-08T16:35:53.8897085+09:00",
+    "files":  [
+                  "review.md",
+                  "verdict.json"
+              ]
+}
